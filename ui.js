@@ -204,7 +204,7 @@ const SH = {
   cals() {
     const cs = Object.values(S.cals).sort((a, b) => (a.kind === 'own' ? -1 : 0) - (b.kind === 'own' ? -1 : 0) || a.name.localeCompare(b.name));
     const row = c => { const on = !S.set.hide[c.id], n = (S.mem[c.id] || []).length; return `<div class="row"><button class="ck${on ? ' on' : ''}" style="border-color:${c.color};background:${on ? c.color : 'transparent'}" data-a="chide" data-v="${c.id}" aria-label="Anzeigen"></button><div class="lb tap" data-a="cal" data-v="${c.id}"><div>${esc(c.name)}</div>${n > 1 ? `<div class="xs mut">Gemeinsam mit ${esc((S.mem[c.id] || []).filter(m => m.user_id !== CL.uid).map(m => m.name || 'jemandem').join(', '))}</div>` : c.kind === 'own' ? '<div class="xs mut">Nur für dich</div>' : ''}</div><button class="ib" data-a="cal" data-v="${c.id}" aria-label="Bearbeiten"><span class="chev"></span></button></div>`; };
-    const x = (k, col, t, sub) => `<div class="row"><span class="dot" style="background:${col}"></span><div class="lb"><div>${t}</div>${sub ? `<div class="xs mut">${esc(sub)}</div>` : ''}</div>${tgl(S.set[k], 'sx', k)}</div>`;
+    const x = xRow;
     return ['sh full', shHead('Kalender', '', closeL()) + `<div class="grp">${cs.map(row).join('')}</div>
       <button class="btn" data-a="newcal">Neuer Kalender</button>
       <button class="btn2" data-a="joinx">Mit Code beitreten</button>
@@ -212,8 +212,7 @@ const SH = {
       <div class="xs mut" style="margin:6px 4px 6px;font-weight:600;letter-spacing:.3px">FEIERTAGE</div>
       <div class="grp">${x('hol', XCOL.hol, 'Feiertage', S.set.land ? LAND[S.set.land] : 'Bundesweit. Bundesland in den Einstellungen wählen.')}${x('spec', '#8D8D86', 'Besondere Tage', 'Muttertag, Advent, Sommerzeit, Silvester …')}</div>
       <div class="xs mut" style="margin:6px 4px 6px;font-weight:600;letter-spacing:.3px">AUS DEINEN APPS</div>
-      <div class="grp">${x('lumi', XCOL.lumi, 'Training aus Lumi', 'Krafttraining und Cardio der nächsten Wochen')}${x('cyc', XCOL.cyc, 'Zyklus aus Lumi', 'Nur für dich, nie in gemeinsamen Kalendern')}${x('arm', XCOL.arm, 'Reisen aus armoire', 'Reise aus der Packliste')}</div>
-      <p class="hint" style="margin:0 4px">${CL.uid ? (EXT.at ? 'Zuletzt geholt um ' + new Date(EXT.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '.' : 'Wird beim nächsten Abgleich geholt.') : 'Dafür in Lune mit demselben Konto anmelden wie in Lumi und armoire.'}</p>`];
+      ${appsGrp()}`];
   },
   cal(s) {
     const c = S.cals[s.id]; if (!c) return ['sh', shHead('Kalender', '', closeL()) + '<div class="empty">Diesen Kalender gibt es nicht mehr.</div>'];
@@ -249,6 +248,8 @@ const SH = {
       <div class="row"><span class="lb">Erinnerung</span><select data-c="al">${ALT.map(([v, n]) => `<option value="${v}" ${st.al === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
       <div class="row"><span class="lb">Erinnerung ganztägig</span><select data-c="alAd">${ALA.map(([v, n]) => `<option value="${v}" ${st.alAd === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
       <p class="hint">Erinnerungen erscheinen, solange Lune geöffnet ist.</p>
+      <div class="xs mut" style="margin:6px 4px 6px;font-weight:600;letter-spacing:.3px">AUS DEINEN APPS</div>
+      ${appsGrp()}
       <div class="grp"><div class="chips">${[['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, n]) => `<button class="chip${st.theme === k ? ' on' : ''}" data-a="thm" data-v="${k}">${n}</button>`).join('')}</div></div>
       ${acctCard()}
       <button class="btn2" data-a="ics">Termine exportieren (.ics)</button>
@@ -262,6 +263,11 @@ const SH = {
   },
   legal() { return ['sh full lg', shHead('Datenschutz', '', closeL()) + legalHtml()]; }
 };
+function xRow(k, col, t, sub) { return `<div class="row"><span class="dot" style="background:${col}"></span><div class="lb"><div>${t}</div>${sub ? `<div class="xs mut">${esc(sub)}</div>` : ''}</div>${tgl(S.set[k], 'sx', k)}</div>`; }
+function appsGrp() {
+  return `<div class="grp">${xRow('lumi', XCOL.lumi, 'Training aus Lumi', S.set.lumi ? 'Trainingstage stehen automatisch im Kalender' : 'Aus: Trainingstage werden nicht eingetragen')}${xRow('cyc', XCOL.cyc, 'Zyklus aus Lumi', 'Nur für dich, nie in gemeinsamen Kalendern')}${xRow('arm', XCOL.arm, 'Reisen aus armoire', 'Reise aus der Packliste')}</div>
+      <p class="hint" style="margin:0 4px 14px">Nur für dich sichtbar, nie in gemeinsamen Kalendern. ${CL.uid ? (EXT.at ? 'Zuletzt geholt um ' + new Date(EXT.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '.' : 'Wird beim nächsten Abgleich geholt.') : 'Dafür in Lune mit demselben Konto anmelden wie in Lumi und armoire.'}</p>`;
+}
 function whenText(o) {
   const s = o.s, e = new Date(+o.en - (o.ad ? 1 : 0)), same = dk(s) === dk(e);
   if (o.ad) return same ? fmtDL(s) + ', ganztägig' : 'Ganztägig von ' + fmtDL(s) + ' bis ' + fmtDL(e);
@@ -271,7 +277,7 @@ function whenText(o) {
 function extDetail(o) {
   const app = o.x === 'arm' ? 'armoire' : 'Lumi', url = (CFG.apps || {})[o.x === 'arm' ? 'armoire' : 'lumi'];
   const txt = o.x === 'arm' ? 'Die Reise kommt aus deiner Packliste in armoire. Ändern kannst du sie dort.' : 'Das Training kommt aus deinem Plan in Lumi. Ändern kannst du es dort.' + (o.done ? ' Für diesen Tag ist es schon erledigt.' : '');
-  return `<h1>${esc(o.t)}</h1><p class="when">${esc(whenText(o))}</p><div class="grp"><div class="kv"><span class="k">Aus</span><span class="dot" style="background:${o.col}"></span>${app}</div></div><p class="sm mut" style="margin:0 4px 14px">${txt}</p>${url ? `<a class="btn" style="display:grid;place-items:center;text-decoration:none" href="${esc(url)}">In ${app} öffnen</a>` : ''}`;
+  return `<h1>${esc(o.t)}</h1><p class="when">${esc(whenText(o))}</p><div class="grp"><div class="kv"><span class="k">Aus</span><span class="dot" style="background:${o.col}"></span>${app}</div></div><p class="sm mut" style="margin:0 4px 14px">${txt}</p>${url ? `<a class="btn" style="display:grid;place-items:center;text-decoration:none" href="${esc(url)}">In ${app} öffnen</a>` : ''}<button class="btn2" data-a="xoff" data-v="${o.x}">${o.x === 'arm' ? 'Reisen aus armoire ausblenden' : 'Training aus Lumi ausblenden'}</button><p class="hint" style="margin:-4px 4px 0">Wieder einschalten unter Einstellungen › Aus deinen Apps.</p>`;
 }
 
 /* ---------- Termin bearbeiten ---------- */
@@ -462,6 +468,7 @@ Object.assign(H, {
   cals() { openSh({ t: 'cals' }); },
   cal(id) { openSh({ t: 'cal', id }); },
   chide(id) { if (S.set.hide[id]) delete S.set.hide[id]; else S.set.hide[id] = 1; prefsDirty(); U.dirtyView = 1; keepSh(); },
+  xoff(k) { if (k !== 'arm' && k !== 'lumi') return; S.set[k] = 0; prefsDirty(); U.sh = null; U.dirtyView = 0; render(); toast(k === 'arm' ? 'Reisen ausgeblendet' : 'Training ausgeblendet', 'Wieder einschalten unter Einstellungen › Aus deinen Apps.'); },
   sx(k) { S.set[k] = S.set[k] ? 0 : 1; prefsDirty(); U.dirtyView = 1; keepSh(); if ((k === 'lumi' || k === 'cyc' || k === 'arm') && S.set[k]) { EXT.at = 0; extPull(); } },
   newcal() { const used = Object.values(S.cals).map(c => c.color); const color = CCOL.find(c => !used.includes(c)) || CCOL[5]; const id = rid(); S.cals[id] = { id, name: 'Neuer Kalender', color, kind: 'cal', owner: CL.uid || '', loc: 1 }; M.cdirty[id] = Date.now(); save(); cloudDirty(); openSh({ t: 'cal', id }); setTimeout(() => { const n = $('#cn'); if (n) { n.focus(); n.select(); } }, 80); },
   ccol(v, el) { const c = S.cals[el.dataset.id]; if (!c) return; c.color = v; M.cdirty[c.id] = Date.now(); save(); cloudDirty(); U.dirtyView = 1; keepSh(); },

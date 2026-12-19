@@ -1,5 +1,5 @@
 /* Lune Service Worker: App offline nutzbar. Bei jeder Veröffentlichung VERSION hochzählen. */
-const VERSION = 'lune-v1';
+const VERSION = 'lune-v2';
 const FILES = ['./', 'index.html', 'core.js', 'ui.js', 'cloud.js', 'config.js', 'manifest.json', 'vendor/supabase.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim())); });

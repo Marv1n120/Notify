@@ -6,9 +6,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const b = await chromium.launch();
   DB.users['m@x.de'] = { pw: 'geheim123', id: 'u-m' }; DB.users['l@x.de'] = { pw: 'geheim123', id: 'u-l' };
   const today = new Date(); const k = d => { const x = new Date(today); x.setDate(x.getDate() + d); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
-  DB.T.lumi_records.push({ user_id: 'u-m', k: 'share', data: { v: 1, days: { [k(0)]: { t: 'kraft', n: 'Push' }, [k(2)]: { t: 'cardio', n: 'Laufen', done: 1 } } } });
-  DB.T.lumi_records.push({ user_id: 'u-l', k: 'share', data: { v: 1, days: { [k(1)]: { t: 'kraft', n: 'Beine', cy: 'm' } } } });
-  DB.T.records.push({ user_id: 'u-m', kind: 'k', id: 'trip', data: { dest: 'Rom', from: k(5), to: k(8) } });
+  DB.T.lumi_records.push({ user_id: 'u-m', k: 'share', deleted: false, data: { v: 1, days: { [k(0)]: { t: 'kraft', n: 'Push' }, [k(2)]: { t: 'cardio', n: 'Laufen', done: 1 } } } });
+  DB.T.lumi_records.push({ user_id: 'u-l', k: 'share', deleted: false, data: { v: 1, days: { [k(1)]: { t: 'kraft', n: 'Beine', cy: 'm' } } } });
+  DB.T.records.push({ user_id: 'u-m', kind: 'k', id: 'trip', deleted: false, data: { dest: 'Rom', from: k(5), to: k(8) } });
   const errs = [];
   async function dev(name) {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, locale: 'de-DE', timezoneId: 'Europe/Berlin' }); await serve(ctx);
@@ -34,6 +34,16 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(await A.evaluate(() => dayOcc(dk()).some(o => o.t === 'Training: Push')), 'Training aus Lumi');
   ok(await A.evaluate(k => dayOcc(k).some(o => o.t === 'Reise nach Rom'), k(6)), 'Reise aus armoire');
   ok(await A.evaluate(k => dayOcc(k).find(o => o.x === 'lumi').done, k(2)), 'Cardio erledigt markiert');
+  // Schalter: Training aus Lumi über das Training selbst ausblenden, in den Einstellungen wieder an
+  await A.evaluate(() => { const o = dayOcc(dk()).find(o => o.x === 'lumi'); openSh({ t: 'ev', o }); });
+  await A.click('[data-a="xoff"][data-v="lumi"]');
+  ok(await A.evaluate(() => !S.set.lumi && !U.sh && !dayOcc(dk()).some(o => o.x === 'lumi')), 'Training ausgeblendet');
+  await A.evaluate(() => openSh({ t: 'set' }));
+  ok(await A.locator('[data-a="sx"][data-v="lumi"]').count() === 1, 'Schalter in Einstellungen');
+  await A.click('[data-a="sx"][data-v="lumi"]');
+  ok(await A.evaluate(() => S.set.lumi === 1 && dayOcc(dk()).some(o => o.t === 'Training: Push')), 'Training wieder an');
+  await A.evaluate(() => H.shx());
+  await syncd(A);
   // Gerät 2 von Marvin (iPad): bekommt Kino und Name, Einführung übernimmt Cloud-Einstellungen
   const A2 = await dev('A2');
   await onb(A2, 'M', 'm@x.de', async () => {});

@@ -4,7 +4,7 @@ Besitzer: Marvin, für sich und seine Freundin. Repository `Marv1n120/notify` (A
 
 ## Technik
 - Kein Build. `index.html` (HTML + CSS), Skripte `core.js` (Zustand, IndexedDB, Datum, Feiertage, Wiederholungen, Lumi/armoire-Einträge), `ui.js` (Ansichten, Blätter, Handler), `cloud.js` (Konto, Abgleich, gemeinsame Kalender, Start). Gemeinsamer globaler Namensraum: nie zwei Funktionen gleichen Namens (Lehre aus armoire).
-- `config.js` (`LUNE_CONFIG`: Supabase-URL und anon-Key wie Lumi, `apps` Links zu Lumi/armoire, `legal`), `vendor/supabase.js` (2.120.0 UMD), `sw.js` (bei jeder Veröffentlichung `VERSION` hochzählen, jetzt `lune-v1`), Icons aus `icon.svg` per Playwright.
+- `config.js` (`LUNE_CONFIG`: Supabase-URL und anon-Key wie Lumi, `apps` Links zu Lumi/armoire, `legal`), `vendor/supabase.js` (2.120.0 UMD), `sw.js` (bei jeder Veröffentlichung `VERSION` hochzählen, jetzt `lune-v2`), Icons aus `icon.svg` per Playwright.
 - Zustand `S` in IndexedDB (db "lune", store "kv", key "state"), Sync-Meta `M` (key "sync": uid, cur, dirty {Termin-id: Zeit}, cdirty {Kalender-id}, pdirty, known {Kalender ganz geholt}). `fixS()` sorgt für einen persönlichen Kalender und gültigen Standardkalender. `render()` mit try/catch und Fehlerkarte.
 - UI: Event-Delegation `data-a`/`data-v` → `H`, `change` über `data-c` → `CH`. Zustand `U` (v = m/w/d/l, cur, sel, sh = offenes Blatt, ed = Entwurf). Blätter in `SH` (day, ev, scope, ed, cals, cal, join, set, jump, legal), `openSh`, `keepSh` (zeichnet Blatt neu, Scroll bleibt), `edRead()` vor jedem Neuzeichnen des Editors.
 
@@ -24,3 +24,6 @@ Besitzer: Marvin, für sich und seine Freundin. Repository `Marv1n120/notify` (A
 
 ## Tests
 `e2e/srv.js` liefert Dateien per Playwright-route und eine Supabase-Attrappe mit vereinfachten Regeln (`e2e/mock-supabase.js`). `e2e/smoke.js` (Einführung, Termine, Wiederholungen, Ansichten, Suche, Kalender, Neuladen), `e2e/sync.js` (zwei Konten, iPad, Einladung per Link, Namen, Konflikt, offline, Löschen, Verlassen, Kalender löschen, falscher Code, Zyklus, fehlendes SQL), `e2e/click.js` (alle Knöpfe in allen Ansichten und Blättern bei 320 und 390 px, kein Querscrollen). Gegen echtes Supabase und auf dem iPhone noch nicht getestet.
+
+## Schalter Lumi-Training (19.12.2026)
+Marvin will das Eintragen der Trainingstage aus Lumi abschalten können. Schalter `S.set.lumi` (synchron über `kal_prefs`) jetzt an drei Stellen: Kalender › Aus deinen Apps, Einstellungen › Aus deinen Apps (`appsGrp`, `xRow`) und im Training selbst ("Training aus Lumi ausblenden", Handler `xoff`, ebenso für Reisen aus armoire). `extPull` liest nur nicht gelöschte Zeilen (`deleted = false`). sw lune-v2.
