@@ -1,6 +1,6 @@
 # Lune – Kalender (Projektkontext für Claude Code)
 
-Besitzer: Marvin, für sich und seine Freundin. Dritte App neben armoire (Kleiderschrank) und Lumi (Fitness), gleiches Supabase-Konto. Sprache der App und aller Antworten: Deutsch. Keine Emojis. Mobile-first PWA (iPhone, Home-Bildschirm). Marvin arbeitet nur am iPad: jeden Schritt, den er selbst machen muss, einzeln und einfach erklären (SETUP.md). Vorbild: Mischung aus Apple Kalender und TimeTree.
+Besitzer: Marvin, für sich und seine Freundin. Repository `Marv1n120/notify` (App heißt Lune), GitHub Pages https://marv1n120.github.io/notify/. Dritte App neben armoire (Kleiderschrank) und Lumi (Fitness), gleiches Supabase-Konto. Sprache der App und aller Antworten: Deutsch. Keine Emojis. Mobile-first PWA (iPhone, Home-Bildschirm). Marvin arbeitet nur am iPad: jeden Schritt, den er selbst machen muss, einzeln und einfach erklären (SETUP.md). Vorbild: Mischung aus Apple Kalender und TimeTree.
 
 ## Technik
 - Kein Build. `index.html` (HTML + CSS), Skripte `core.js` (Zustand, IndexedDB, Datum, Feiertage, Wiederholungen, Lumi/armoire-Einträge), `ui.js` (Ansichten, Blätter, Handler), `cloud.js` (Konto, Abgleich, gemeinsame Kalender, Start). Gemeinsamer globaler Namensraum: nie zwei Funktionen gleichen Namens (Lehre aus armoire).
