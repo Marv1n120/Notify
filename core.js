@@ -10,7 +10,7 @@ const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString
 /* ---------- Zustand ---------- */
 const DEF = {
   v: 1, onb: 0, name: '',
-  set: { land: '', hol: 1, spec: 1, kw: 0, lumi: 1, cyc: 0, arm: 1, al: 15, alAd: -540, def: '', theme: 'auto', hide: {}, view: 'm', push: 0, pRem: 1, pnew: 1, pOth: 0 },
+  set: { land: '', hol: 1, spec: 1, kw: 0, lumi: 1, cyc: 0, arm: 1, al: 15, alAd: -540, def: '', theme: 'auto', hide: {}, view: 'm', push: 0, pRem: 1, pnew: 1, pOth: 0, ferOn: 1, fer: null, pcol: '', byp: {}, home: null, wx: 1, goMode: 'car', pAm: 1, amT: '07:30', pGo: 0, goSrc: 'gps', goBuf: 10, news: ['ts'], pNw: 1 },
   cals: {}, // id → {id, name, color, kind, owner, loc}
   mem: {},  // cal id → [{user_id, name, role}]
   ev: {}    // id → {id, cal, d:{t, ad, s, e, loc, note, rr, al}, del, ua, cb, ub}
@@ -33,6 +33,7 @@ function fixS() {
   S = Object.assign(clone(DEF), S || {});
   S.set = Object.assign(clone(DEF.set), S.set || {});
   if (!S.set.hide || typeof S.set.hide !== 'object') S.set.hide = {};
+  if (!S.set.byp || typeof S.set.byp !== 'object') S.set.byp = {};
   for (const k of ['cals', 'mem', 'ev']) if (!S[k] || typeof S[k] !== 'object') S[k] = {};
   for (const [id, e] of Object.entries(S.ev)) if (!e || !e.d || !e.d.s) delete S.ev[id];
   // es gibt immer einen persönlichen Kalender
@@ -184,6 +185,7 @@ function extOcc(from, to) {
     const a = pd(t.from), b = addD(pd(t.to), 1);
     if (b > from && a < to) out.push({ x: 'arm', id: 'arm@' + t.from, t: t.dest ? 'Reise nach ' + t.dest : 'Reise', ad: 1, s: a, e: b, col: XCOL.arm, src: 'armoire' });
   }
+  if (typeof ferOcc === 'function') out.push(...ferOcc(from, to));
   return out;
 }
 // Zyklus (nur für dich, nie in gemeinsamen Kalendern): Markierung am Tag
@@ -198,9 +200,9 @@ function occ(from, to) {
   for (const e of Object.values(S.ev)) {
     if (!visible(e)) continue;
     const c = calOf(e), dur = evEnd(e.d) - pdt(e.d.s);
-    for (const st of occOf(e, from, to)) out.push({ id: e.id, key: e.id + '@' + dk(st), ev: e, t: e.d.t || 'Neuer Termin', ad: !!e.d.ad, s: st, en: new Date(+st + dur), col: c.color, loc: e.d.loc || '' });
+    for (const st of occOf(e, from, to)) out.push({ id: e.id, key: e.id + '@' + dk(st), ev: e, t: evTitle(e, st), ad: !!e.d.ad, s: st, en: new Date(+st + dur), col: evCol(e, c), loc: e.d.loc || '' });
   }
-  for (const o of extOcc(from, to)) out.push({ id: o.id, key: o.id, ev: null, t: o.t, ad: 1, s: o.s, en: o.e, col: o.col, x: o.x, done: o.done, src: o.src });
+  for (const o of extOcc(from, to)) out.push({ id: o.id, key: o.id, ev: null, t: o.t, ad: 1, s: o.s, en: o.e, col: o.col, x: o.x, done: o.done, src: o.src, soft: o.soft });
   return out.sort((a, b) => (b.ad - a.ad) || (a.s - b.s) || ((b.en - b.s) - (a.en - a.s)) || a.t.localeCompare(b.t));
 }
 function dayOcc(k) { const d = pd(k); return occ(d, addD(d, 1)); }

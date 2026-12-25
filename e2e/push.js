@@ -80,7 +80,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEHL ') + m); 
   ok(DB.alerts.some(x => x.user_id === 'u-m' && x.t === 'Lisas Termin'), 'mit Schalter: Erinnerung auch für Lisas Termin');
   // Erinnerungen aus → alle geplanten weg
   await A.evaluate(() => H.set()); await A.click('#pucd [data-a=pux][data-v=pRem]'); await A.evaluate(() => H.shx()); await syncd(A);
-  ok(!DB.alerts.some(x => x.user_id === 'u-m' && x.kind === 'rem'), 'Erinnerungen aus: nichts mehr geplant');
+  ok(!DB.alerts.some(x => x.user_id === 'u-m' && x.kind === 'rem' && !/^(am|ck|go)\|/.test(x.k)), 'Erinnerungen aus: nichts mehr geplant');
   // ohne Änderung kein erneutes Hochladen
   const puts = DB.puts; await syncd(A); ok(DB.puts === puts, 'unverändert: nicht nochmal hochgeladen');
   await A.evaluate(() => H.set()); await A.click('#pucd [data-a=pux][data-v=pRem]'); await A.evaluate(() => H.shx()); await syncd(A);

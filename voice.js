@@ -200,7 +200,27 @@ function spDraft(r, ctx) {
     d.al = r.al === 'def' || r.al === undefined ? (set.al ?? 15) : r.al;
   }
   if (d.rr && d.rr.f === 'w' && !d.rr.wd.length) d.rr.wd = [wdi(pd(d.s))];
+  spBday(d, r, ctx);
   return { d, cal: spCal(r, ctx), noDate: r.noDate, noTime: !d.ad ? 0 : (r.h == null && !r.ad && !r.end ? 1 : 0), said: r.said, who: r.who };
+}
+// Geburtstag: "Lisa hat am 3. Mai Geburtstag", "Geburtstag von Tom …", "Ben wird am 4. Juli 30" → jährlich, mit Checkliste
+const SPFAM = /^(oma|opa|mama|papa|tante|onkel|schwester|bruder|cousine|cousin)s$/i;
+function spBday(d, r, ctx) {
+  const t = (d.t || '').trim(), said = String(r.said || '');
+  let name = '', age = 0, m;
+  if ((m = /^geburtstag(?:\s+(?:von|vom|der|des))?\s+(.+)$/i.exec(t))) name = m[1];
+  else if ((m = /^(.+?)\s+geburtstag$/i.exec(t))) name = m[1].replace(SPFAM, '$1');
+  else if (/\bwird\b/i.test(said) && (m = /^(.+?)\s+(\d{1,3})$/.exec(t)) && +m[2] > 0 && +m[2] < 120) { name = m[1]; age = +m[2]; }
+  if (!name || !d.ad || d.e !== d.s) return;
+  const now = ctx.now ? new Date(ctx.now) : new Date(), st = pd(d.s);
+  let y = 0;
+  if (st.getFullYear() < now.getFullYear()) { y = st.getFullYear(); }
+  let nx = new Date(now.getFullYear(), st.getMonth(), st.getDate()); if (dk(nx) < dk(now)) nx = new Date(now.getFullYear() + 1, st.getMonth(), st.getDate());
+  if (st.getFullYear() >= now.getFullYear()) nx = st;
+  if (age) y = nx.getFullYear() - age;
+  d.t = name.charAt(0).toUpperCase() + name.slice(1); d.bd = { y }; d.s = d.e = dk(nx);
+  d.rr = { f: 'y', i: 1, wd: [], u: '' }; if (r.al === 'def' || r.al === undefined) d.al = -540;
+  d.ck = [{ i: Math.random().toString(36).slice(2, 10), t: 'Geschenk kaufen' }];
 }
 // Kalender: genannt, sonst gemeinsamer Kalender mit der genannten Person, sonst Standard
 function spCal(r, ctx) {
@@ -271,7 +291,7 @@ function spList() {
   const rows = its.map((it, i) => {
     const c = S.cals[it.cal] || ownCal(), d = it.d;
     const warn = it.noDate ? 'Kein Datum gehört, steht auf heute. Zum Ändern antippen.' : it.noTime ? 'Keine Uhrzeit gehört, ganztägig.' : '';
-    return `<div class="vc"><span class="cb" style="background:${c.color}"></span><div class="tx tap" data-a="sped" data-v="${i}"><b>${esc(d.t)}</b><span>${esc(spWhen(d))}</span>${d.loc ? `<span>${esc(d.loc)}</span>` : ''}${warn ? `<span class="wn">${esc(warn)}</span>` : ''}
+    return `<div class="vc"><span class="cb" style="background:${c.color}"></span><div class="tx tap" data-a="sped" data-v="${i}"><b>${esc(d.bd ? 'Geburtstag ' + d.t + (d.bd.y ? ' (' + (pd(d.s).getFullYear() - d.bd.y) + ')' : '') : d.t)}</b><span>${esc(spWhen(d))}</span>${d.loc ? `<span>${esc(d.loc)}</span>` : ''}${warn ? `<span class="wn">${esc(warn)}</span>` : ''}
       <span class="vcal">${Object.keys(S.cals).length > 1 ? `<button class="chip" data-a="spcal" data-v="${i}"><span class="dot" style="background:${c.color};width:10px;height:10px"></span>${esc(c.name)}</button>` : ''}<button class="chip" data-a="sped" data-v="${i}">Ändern</button></span></div>
       <button class="ib" data-a="spdel" data-v="${i}" aria-label="Entfernen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
   }).join('');
@@ -299,7 +319,7 @@ Object.assign(H, {
     const its = (U.vs && U.vs.items) || []; if (!its.length) return;
     for (const it of its) evSave({ id: rid(), cal: S.cals[it.cal] ? it.cal : ownCal().id, d: Object.assign(clone(it.d), { ex: [] }), del: 0 });
     const f = its[0].d; U.vs = null; U.sel = f.s.slice(0, 10); U.cur = pd(U.sel); U.sh = null; U.keepY = 0; render();
-    toast(its.length === 1 ? `„${f.t}“ eingetragen` : its.length + ' Termine eingetragen', spWhen(f), (S.cals[its[0].cal] || ownCal()).color);
+    toast(its.length === 1 ? `„${f.bd ? 'Geburtstag ' + f.t : f.t}“ eingetragen` : its.length + ' Termine eingetragen', spWhen(f), (S.cals[its[0].cal] || ownCal()).color);
   }
 });
 document.addEventListener('input', e => { if (e.target.id === 'vtx' && U.vs) { U.vs.t = e.target.value; clearTimeout(SPT); SPT = setTimeout(spRefresh, 250); } });

@@ -9,7 +9,8 @@ const ICO = {
   srch: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
   plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
   l: '<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
-  r: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>'
+  r: '<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+  news: '<svg viewBox="0 0 24 24"><path d="M4 5.5h13v13a2 2 0 0 0 2 2H6a2 2 0 0 1-2-2z"/><path d="M17 9h3v9.5a2 2 0 0 1-2 2M7.5 9h6M7.5 12.5h6M7.5 16h4"/></svg>'
 };
 function theme() {
   const t = S.set.theme === 'auto' ? (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light') : S.set.theme;
@@ -18,8 +19,9 @@ function theme() {
 }
 
 /* ---------- Kopf ---------- */
+const MON_FULL = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 function title() {
-  const c = U.cur;
+  const c = U.cur, MON = innerWidth < 370 ? MON3 : MON_FULL;
   if (U.v === 'm') return `${MON[c.getMonth()]} <span>${c.getFullYear()}</span>`;
   if (U.v === 'w') { const a = mondayOf(c), b = addD(a, 6); return (a.getMonth() === b.getMonth() ? MON[a.getMonth()] : MON3[a.getMonth()] + ' – ' + MON3[b.getMonth()]) + ` <span>${b.getFullYear()}</span>`; }
   if (U.v === 'd') return `${MON[pd(U.sel).getMonth()]} <span>${pd(U.sel).getFullYear()}</span>`;
@@ -36,6 +38,7 @@ function header() {
   return `<div class="hd" id="hd"><div class="hr">
     <button class="ttl" data-a="jump">${title()}</button>
     <button class="tdy" data-a="today">Heute</button>
+    <button class="ib" data-a="news" aria-label="Nachrichten">${ICO.news}</button>
     <button class="ib" data-a="cals" aria-label="Kalender">${ICO.cal}</button>
     <button class="ib" data-a="set" aria-label="Einstellungen">${ICO.set}</button></div>${kwT}
     <div class="seg">${[['m', 'Monat'], ['w', 'Woche'], ['d', 'Tag'], ['l', 'Liste']].map(([k, n]) => `<button class="${U.v === k ? 'on' : ''}" data-a="view" data-v="${k}">${n}</button>`).join('')}</div>${sub}</div>`;
@@ -66,7 +69,7 @@ function monthView() {
       if (it.l >= show) { for (let x = it.c0; x <= it.c1; x++) hid[x]++; continue; }
       const o = it.o, left = it.c0 / 7 * 100, w = (it.c1 - it.c0 + 1) / 7 * 100, top = it.l * LANE;
       const cls = 'br' + (it.m ? '' : ' t') + (it.cl ? ' cl' : '') + (it.cr ? ' cr' : '') + (o.done ? ' dn2' : '');
-      const st = it.m ? `background:${o.col};color:${fg(o.col)}` : `color:var(--ink)`;
+      const st = it.m ? (o.soft ? `background:${tint(o.col, 22)};color:var(--ink)` : `background:${o.col};color:${fg(o.col)}`) : `color:var(--ink)`;
       bars += `<div class="${cls}" style="left:calc(${left}% + 1px);width:calc(${w}% - 2px);top:${top}px;${st}">${it.m ? '' : `<b style="background:${o.col}"></b>`}${esc(o.t)}</div>`;
     }
     let cells = kw ? `<div class="kwn">${kwOf(ws)}</div>` : '';
@@ -90,7 +93,7 @@ function weekHead(start, n, noHead) {
     const d = addD(start, i), k = dk(d), hs = holOn(k), lg = hs.find(x => x.h);
     if (!noHead) a += `<div class="${k === today ? 'td' : ''}${lg ? ' hol' : ''}" data-a="dayv" data-v="${k}">${WD2[wdi(d)]}<b>${d.getDate()}</b></div>`;
     const ads = dayOcc(k).filter(multi);
-    b += `<div>${hs.map(x => `<div class="ad" style="color:${x.h ? 'var(--red)' : 'var(--mut)'};padding:0 2px">${esc(x.n)}</div>`).join('')}${cycOn(k) ? `<div class="ad" style="color:${XCOL.cyc};padding:0 2px">${CYN[cycOn(k)]}</div>` : ''}${ads.map(o => `<div class="ad${o.done ? ' dn2' : ''}" style="background:${o.col};color:${fg(o.col)}" data-a="open" data-v="${esc(o.key)}" data-k="${k}">${esc(o.t)}</div>`).join('')}</div>`;
+    b += `<div>${hs.map(x => `<div class="ad" style="color:${x.h ? 'var(--red)' : 'var(--mut)'};padding:0 2px">${esc(x.n)}</div>`).join('')}${cycOn(k) ? `<div class="ad" style="color:${XCOL.cyc};padding:0 2px">${CYN[cycOn(k)]}</div>` : ''}${ads.map(o => `<div class="ad${o.done ? ' dn2' : ''}" style="${o.soft ? `background:${tint(o.col, 22)};color:var(--ink)` : `background:${o.col};color:${fg(o.col)}`}" data-a="open" data-v="${esc(o.key)}" data-k="${k}">${esc(o.t)}</div>`).join('')}</div>`;
   }
   return (noHead ? '' : `<div class="whd">${a}</div>`) + `<div class="adr">${b}</div>`;
 }
@@ -134,7 +137,7 @@ function timeView(start, n) {
 function liRow(o, k) {
   const tm = o.ad || multi(o) ? `<div class="tm">${o.ad ? 'ganztägig' : tk(o.s)}</div>` : `<div class="tm">${tk(o.s)}<small>${tk(o.en)}</small></div>`;
   const c = o.ev && calOf(o.ev), sh = c && (S.mem[c.id] || []).length > 1;
-  const sub = [o.loc, o.src ? 'aus ' + o.src : '', sh ? c.name : ''].filter(Boolean).join(' · ');
+  const sub = [o.loc, o.src && o.x !== 'fer' ? 'aus ' + o.src : o.src || '', sh ? c.name : '', ckTxt(o)].filter(Boolean).join(' · ');
   return `<div class="li${o.done ? ' dn2' : ''}" data-a="open" data-v="${esc(o.key)}" data-k="${k}">${tm}<div class="cb" style="background:${o.col}"></div><div class="tx"><b>${esc(o.t)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div></div>`;
 }
 function listView() {
@@ -182,15 +185,15 @@ const SH = {
   ev(s) {
     const o = s.o;
     if (!o.ev) return ['sh half det', shHead('', '', closeL()) + extDetail(o)];
-    const e = o.ev, d = e.d, c = calOf(e), mem = S.mem[c.id] || [];
+    const e = S.ev[o.ev.id] || o.ev, d = e.d, c = calOf(e), mem = S.mem[c.id] || []; o.ev = e;
     const nm = uid => { const m = mem.find(x => x.user_id === uid); return uid === CL.uid ? 'dir' : m && m.name ? m.name : 'jemand anderem'; };
     let rows = `<div class="kv"><span class="k">Kalender</span><span class="dot" style="background:${c.color}"></span>${esc(c.name)}</div>`;
     if (d.rr && d.rr.f) rows += `<div class="kv"><span class="k">Wiederholung</span>${esc(rrText(d.rr))}</div>`;
     if (d.loc) rows += `<div class="kv"><span class="k">Ort</span><a href="https://maps.apple.com/?q=${encodeURIComponent(d.loc)}" target="_blank" rel="noopener">${esc(d.loc)}</a></div>`;
     if (d.al != null && d.al !== -1) rows += `<div class="kv"><span class="k">Erinnerung</span>${esc(alText(d.al, d.ad))}</div>`;
     if (mem.length > 1 && e.cb) rows += `<div class="kv"><span class="k">Eingetragen</span>von ${esc(nm(e.cb))}${e.ub && e.ub !== e.cb ? ', zuletzt geändert von ' + esc(nm(e.ub)) : ''}</div>`;
-    return ['sh half det', shHead('', '', closeL()) + `<h1>${esc(d.t || 'Neuer Termin')}</h1><p class="when">${esc(whenText(o))}</p>
-      <div class="grp">${rows}</div>${d.note ? `<div class="grp"><div class="kv note">${esc(d.note)}</div></div>` : ''}
+    return ['sh half det', shHead('', '', closeL()) + `<h1>${esc(o.t)}</h1><p class="when">${esc(whenText(o))}</p>
+      <div class="grp">${rows}</div>${d.note ? `<div class="grp"><div class="kv note">${esc(d.note)}</div></div>` : ''}${evMore(o)}
       <button class="btn" data-a="edit">Bearbeiten</button><button class="btn2" data-a="dup">Duplizieren</button><button class="btn2 red" data-a="del">Termin löschen</button>`];
   },
   scope(s) {
@@ -211,13 +214,14 @@ const SH = {
       <p class="hint" style="margin:0 4px 14px">Gemeinsamer Kalender: Kalender anlegen, „Person einladen“ antippen und den Code schicken. Ihr seht dann beide alle Termine darin und könnt sie ändern.</p>
       <div class="xs mut" style="margin:6px 4px 6px;font-weight:600;letter-spacing:.3px">FEIERTAGE</div>
       <div class="grp">${x('hol', XCOL.hol, 'Feiertage', S.set.land ? LAND[S.set.land] : 'Bundesweit. Bundesland in den Einstellungen wählen.')}${x('spec', '#8D8D86', 'Besondere Tage', 'Muttertag, Advent, Sommerzeit, Silvester …')}</div>
+      <div class="xs mut" style="margin:6px 4px 6px;font-weight:600;letter-spacing:.3px">SCHULFERIEN</div>${ferGrp()}
       <div class="xs mut" style="margin:6px 4px 6px;font-weight:600;letter-spacing:.3px">AUS DEINEN APPS</div>
       ${appsGrp()}`];
   },
   cal(s) {
     const c = S.cals[s.id]; if (!c) return ['sh', shHead('Kalender', '', closeL()) + '<div class="empty">Diesen Kalender gibt es nicht mehr.</div>'];
     const mem = S.mem[c.id] || [], own = !c.owner || c.owner === CL.uid, lastOwn = c.kind === 'own' && Object.values(S.cals).filter(x => x.kind === 'own').length < 2;
-    const mrow = m => `<div class="row mem"><span class="av" style="background:${c.color}">${esc((m.name || '?')[0].toUpperCase())}</span><div class="lb">${esc(m.name || 'Ohne Namen')}${m.user_id === CL.uid ? ' (du)' : ''}<div class="xs mut">${m.role === 'owner' ? 'Hat den Kalender angelegt' : 'Mitglied'}</div></div>${own && m.user_id !== CL.uid ? `<button class="lk" style="color:var(--red);font-size:14px" data-a="kick" data-v="${m.user_id}">Entfernen</button>` : ''}</div>`;
+    const mrow = m => `<div class="row mem"><span class="av" style="background:${(m.user_id === CL.uid ? S.set.pcol : m.color) || c.color}">${esc((m.name || '?')[0].toUpperCase())}</span><div class="lb">${esc(m.name || 'Ohne Namen')}${m.user_id === CL.uid ? ' (du)' : ''}<div class="xs mut">${m.role === 'owner' ? 'Hat den Kalender angelegt' : 'Mitglied'}</div></div>${own && m.user_id !== CL.uid ? `<button class="lk" style="color:var(--red);font-size:14px" data-a="kick" data-v="${m.user_id}">Entfernen</button>` : ''}</div>`;
     let inv = '';
     if (s.code) inv = `<p class="sm" style="margin:0 4px 8px">Code für „${esc(c.name)}“ (7 Tage gültig):</p><div class="code">${esc(s.code)}</div><button class="btn" data-a="share" data-v="${esc(s.code)}">Code senden</button><p class="hint" style="margin:0 4px 14px">Die andere Person öffnet den Link oder tippt in Lune auf Kalender › „Mit Code beitreten“. Sie braucht ein Konto (eins für armoire, Lumi und Lune).</p>`;
     else if (CL.uid && !c.loc) inv = `<button class="btn" data-a="invite" data-v="${c.id}">Person einladen</button>`;
@@ -226,6 +230,7 @@ const SH = {
       <div class="grp"><div class="row"><input id="cn" value="${esc(c.name)}" placeholder="Name" maxlength="40" data-c="cname" data-v="${c.id}"></div></div>
       <div class="grp"><div class="cols">${CCOL.map(x => `<button style="background:${x}" class="${x === c.color ? 'on' : ''}" data-a="ccol" data-v="${x}" data-id="${c.id}" aria-label="Farbe"></button>`).join('')}</div></div>
       ${mem.length ? `<div class="xs mut" style="margin:6px 4px;font-weight:600;letter-spacing:.3px">PERSONEN</div><div class="grp">${mem.map(mrow).join('')}</div>` : ''}
+      ${mem.length > 1 ? pcolGrp(c.id) : ''}
       ${inv}
       ${S.set.def !== c.id ? `<button class="btn2" data-a="cdef" data-v="${c.id}">Für neue Termine verwenden</button>` : '<p class="hint" style="margin:0 4px 14px">Neue Termine landen in diesem Kalender.</p>'}
       ${own ? (lastOwn ? '' : `<button class="btn2 red" data-a="cdel" data-v="${c.id}">Kalender löschen</button>`) : `<button class="btn2 red" data-a="cleave" data-v="${c.id}">Kalender verlassen</button>`}`];
@@ -247,12 +252,15 @@ const SH = {
       <div class="grp"><div class="row"><span class="lb">Neue Termine in</span><select data-c="def">${cs.map(c => `<option value="${c.id}" ${st.def === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select></div>
       <div class="row"><span class="lb">Erinnerung</span><select data-c="al">${ALT.map(([v, n]) => `<option value="${v}" ${st.al === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div>
       <div class="row"><span class="lb">Erinnerung ganztägig</span><select data-c="alAd">${ALA.map(([v, n]) => `<option value="${v}" ${st.alAd === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
-      <p class="hint">Erinnerungen erscheinen, solange Lune geöffnet ist.</p>
+      <p class="hint">${typeof PU !== 'undefined' && PU.on ? 'Erinnerungen kommen als Mitteilung aufs Gerät.' : 'Ohne Mitteilungen erscheinen Erinnerungen nur, solange Lune geöffnet ist.'}</p>
+      ${homeGrp()}
+      ${Object.values(S.mem).some(l => l.length > 1) ? pcolGrp('') : ''}
       <div class="xs mut" style="margin:6px 4px 6px;font-weight:600;letter-spacing:.3px">AUS DEINEN APPS</div>
       ${appsGrp()}
       <div class="grp"><div class="chips">${[['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, n]) => `<button class="chip${st.theme === k ? ' on' : ''}" data-a="thm" data-v="${k}">${n}</button>`).join('')}</div></div>
       ${puCard()}
       ${acctCard()}
+      <label class="btn2" style="display:block;text-align:center;margin-bottom:10px">Termine importieren (.ics)<input type="file" id="icsin" accept=".ics,text/calendar" hidden></label>
       <button class="btn2" data-a="ics">Termine exportieren (.ics)</button>
       <p class="hint" style="margin:-4px 4px 14px">Für Apple Kalender oder als Sicherung.</p>
       <button class="btn2" data-a="legal">Datenschutz und Impressum</button>`];
@@ -276,6 +284,7 @@ function whenText(o) {
   return same ? fmtDL(s) + ', ' + tk(s) + ' bis ' + tk(o.en) + ' Uhr' : fmtDL(s) + ', ' + tk(s) + ' bis ' + fmtDL(e) + ', ' + tk(o.en) + ' Uhr';
 }
 function extDetail(o) {
+  if (o.x === 'fer') return `<h1>${esc(o.t)}</h1><p class="when">${esc(whenText(o))}</p><div class="grp"><div class="kv"><span class="k">Schulferien</span><span class="dot" style="background:${o.col}"></span>${esc(ferL().map(l => LAND[l]).join(', '))}</div></div><p class="sm mut" style="margin:0 4px 14px">Quelle: OpenHolidays. Bundesländer wählen unter Kalender › Schulferien.</p><button class="btn2" data-a="cals">Schulferien einstellen</button>`;
   const app = o.x === 'arm' ? 'armoire' : 'Lumi', url = (CFG.apps || {})[o.x === 'arm' ? 'armoire' : 'lumi'];
   const txt = o.x === 'arm' ? 'Die Reise kommt aus deiner Packliste in armoire. Ändern kannst du sie dort.' : 'Das Training kommt aus deinem Plan in Lumi. Ändern kannst du es dort.' + (o.done ? ' Für diesen Tag ist es schon erledigt.' : '');
   return `<h1>${esc(o.t)}</h1><p class="when">${esc(whenText(o))}</p><div class="grp"><div class="kv"><span class="k">Aus</span><span class="dot" style="background:${o.col}"></span>${app}</div></div><p class="sm mut" style="margin:0 4px 14px">${txt}</p>${url ? `<a class="btn" style="display:grid;place-items:center;text-decoration:none" href="${esc(url)}">In ${app} öffnen</a>` : ''}<button class="btn2" data-a="xoff" data-v="${o.x}">${o.x === 'arm' ? 'Reisen aus armoire ausblenden' : 'Training aus Lumi ausblenden'}</button><p class="hint" style="margin:-4px 4px 0">Wieder einschalten unter Einstellungen › Aus deinen Apps.</p>`;
@@ -294,9 +303,10 @@ function edForm() {
   const rv = !rr.f ? '' : rr.f === 'w' && rr.i === 2 ? 'w2' : rr.f;
   const cs = Object.values(S.cals);
   return shHead(E.id ? 'Termin bearbeiten' : 'Neuer Termin', `<button class="lk" data-a="shx">Abbrechen</button>`, `<button class="lk r" data-a="esave">${E.id ? 'Fertig' : 'Hinzufügen'}</button>`) + `
-   <div class="grp"><div class="row"><input id="et" value="${esc(d.t)}" placeholder="Titel" maxlength="120" autocomplete="off" enterkeyhint="done"></div>
-   <div class="row"><input id="el" value="${esc(d.loc)}" placeholder="Ort" maxlength="160" autocomplete="off"></div></div>
-   <div class="grp"><div class="row"><span class="lb">Ganztägig</span>${tgl(ad, 'ead')}</div>
+   <div class="grp"><div class="row"><input id="et" value="${esc(d.t)}" placeholder="${d.bd ? 'Wer hat Geburtstag? z. B. Lisa' : 'Titel'}" maxlength="120" autocomplete="off" enterkeyhint="done"></div>
+   ${d.bd ? `<div class="row"><span class="lb">Geburtsjahr</span><input id="eby" type="number" inputmode="numeric" min="1900" max="${new Date().getFullYear()}" value="${d.bd.y || ''}" placeholder="optional" style="text-align:right;max-width:120px"></div>` : `<div class="row"><input id="el" value="${esc(d.loc)}" placeholder="Ort" maxlength="160" autocomplete="off"></div>`}</div>
+   <div class="grp"><div class="row"><div class="lb"><div>Geburtstag</div>${d.bd ? '<div class="xs mut">Jedes Jahr, ganztägig</div>' : ''}</div>${tgl(!!d.bd, 'ebd')}</div></div>
+   <div class="grp"${d.bd ? ' style="display:none"' : ''}><div class="row"><span class="lb">Ganztägig</span>${tgl(ad, 'ead')}</div>
    <div class="row"><span class="lb">Beginn</span><input type="date" id="esd" value="${sd}" data-c="estart">${ad ? '' : `<input type="time" id="est" value="${st}" data-c="estart">`}</div>
    <div class="row"><span class="lb">Ende</span><input type="date" id="eed" value="${ed}">${ad ? '' : `<input type="time" id="eet" value="${et}">`}</div></div>
    ${U.err ? `<div class="err">${esc(U.err)}</div>` : ''}
@@ -305,6 +315,7 @@ function edForm() {
    ${rr.f ? `<div class="row"><span class="lb">Endet</span><select id="ere" data-c="ere"><option value="">Nie</option><option value="u" ${rr.u ? 'selected' : ''}>Am Datum</option></select>${rr.u ? `<input type="date" id="eru" value="${rr.u}">` : ''}</div>` : ''}</div>
    <div class="grp"><div class="row" style="border:0;padding-bottom:0"><span class="lb sm mut">Kalender</span></div><div class="chips">${cs.map(c => `<button class="chip${c.id === E.cal ? ' on' : ''}" data-a="ecal" data-v="${c.id}"><span class="dot" style="background:${c.color};width:10px;height:10px"></span>${esc(c.name)}</button>`).join('')}</div></div>
    <div class="grp"><div class="row"><span class="lb">Erinnerung</span><select id="eal">${(ad ? ALA : ALT).map(([v, n]) => `<option value="${v}" ${d.al === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
+   ${ckEd(d)}
    <div class="grp"><div class="row"><textarea id="en" placeholder="Notizen" maxlength="4000">${esc(d.note)}</textarea></div></div>
    <button class="btn" data-a="esave">${E.id ? 'Speichern' : 'Hinzufügen'}</button>`;
 }
@@ -312,7 +323,8 @@ function edForm() {
 function edRead() {
   const E = U.ed; if (!E || !$('#et')) return;
   const d = E.d, v = id => ($(id) || {}).value;
-  d.t = v('#et') || ''; d.loc = v('#el') || ''; d.note = v('#en') || '';
+  d.t = v('#et') || ''; if ($('#el')) d.loc = v('#el') || ''; d.note = v('#en') || ''; ckRead(d);
+  if (d.bd && $('#eby')) { const y = +v('#eby'); d.bd = { y: y >= 1900 && y <= new Date().getFullYear() ? y : 0 }; }
   const sd = v('#esd') || d.s.slice(0, 10), ed = v('#eed') || sd;
   if (d.ad) { d.s = sd; d.e = ed; } else { d.s = sd + 'T' + (v('#est') || '09:00'); d.e = ed + 'T' + (v('#eet') || v('#est') || '10:00'); }
   const a = v('#eal'); if (a != null) d.al = +a;
@@ -393,7 +405,10 @@ function legalHtml() {
   <h3>6. Feiertage</h3><p>Feiertage werden auf dem Gerät berechnet, dafür wird nichts gesendet.</p>
   <h3>7. Termine per Sprache</h3><p>Beim Sprechen nutzt Lune die Spracherkennung deines Geräts. Je nach Gerät verarbeiten Apple oder Google dabei die Aufnahme. Lune bekommt nur den erkannten Text und wertet ihn auf dem Gerät aus. Der Text wird nicht gespeichert, nur die Termine, die du einträgst.</p>
   <h3>8. Mitteilungen</h3><p>Wenn du Mitteilungen einschaltest, speichert Lune in deinem Konto eine Geräteadresse und plant die Erinnerungen der nächsten 30 Tage (Titel, Zeit, Ort). Zur fälligen Zeit schickt eine Funktion bei Supabase die Mitteilung verschlüsselt über den Mitteilungsdienst deines Geräts (Apple oder Google). Trägst du etwas in einen gemeinsamen Kalender ein, bekommen die anderen Personen darin eine Mitteilung mit Titel und Zeit, sofern sie das nicht ausgeschaltet haben. Gesendete Mitteilungen werden nach 3 Tagen gelöscht. Ausschalten in den Einstellungen; Abmelden schaltet sie auf dem Gerät ab.</p>
-  <h3>9. Löschen</h3><p>Abmelden lässt die Daten auf dem Gerät. Dein Konto löschst du in armoire unter Konto; dabei werden auch deine Kalender und Termine gelöscht. Termine, die du in gemeinsamen Kalendern anderer eingetragen hast, bleiben dort ohne deinen Namen.</p>
+  <h3>9. Schulferien, Orte, Wetter, Fahrzeit</h3><p>Für die Schulferien fragt Lune bei OpenHolidays (openholidaysapi.org) die gewählten Bundesländer ab. Für Wetter und Fahrzeit wird der Ort eines Termins und dein Zuhause bei OpenStreetMap Nominatim bzw. Open-Meteo in Koordinaten umgewandelt, das Wetter bei Open-Meteo und die Fahrzeit bei routing.openstreetmap.de (OSRM) abgefragt. Dabei werden nur Orte bzw. Koordinaten gesendet, keine Titel oder Namen. Den Standort deines Geräts nutzt Lune nur, wenn du den Losfahr-Hinweis mit „Wo ich gerade bin“ einschaltest, und nur, solange Lune geöffnet ist; die Koordinaten (gerundet) bleiben auf dem Gerät und gehen nur an den Routendienst.</p>
+  <h3>10. Kommentare und Fotos</h3><p>Kommentare und Fotos an Terminen in gemeinsamen Kalendern werden in deinem Konto bei Supabase gespeichert und sind für alle Personen des Kalenders sichtbar. Fotos werden vorher auf dem Gerät verkleinert. Eigene Kommentare kannst du jederzeit löschen; wird der Kalender gelöscht, verschwinden auch sie.</p>
+  <h3>11. Nachrichten</h3><p>Die Nachrichten ruft die Lune-Funktion bei Supabase von den gewählten Quellen (RSS-Feeds, z. B. tagesschau.de) ab und gibt Titel, Kurztext und Link weiter. Dabei wird nichts über dich an die Nachrichtenseiten gesendet. Erst wenn du eine Meldung antippst, öffnet sich die Seite des Anbieters mit dessen eigenen Datenschutzregeln.</p>
+  <h3>12. Löschen</h3><p>Abmelden lässt die Daten auf dem Gerät. Dein Konto löschst du in armoire unter Konto; dabei werden auch deine Kalender und Termine gelöscht. Termine, die du in gemeinsamen Kalendern anderer eingetragen hast, bleiben dort ohne deinen Namen.</p>
   <p class="xs mut" style="margin-top:18px">Kein Rechtsrat. Stand Dezember 2026.</p>`;
 }
 
@@ -407,7 +422,7 @@ function shiftView(n) {
 }
 function findOcc(key, k) {
   const [id] = key.split('@');
-  if (key.startsWith('lumi@') || key.startsWith('arm@')) return dayOcc(k).find(o => o.key === key) || occ(addD(pd(k), -40), addD(pd(k), 40)).find(o => o.key === key);
+  if (key.startsWith('lumi@') || key.startsWith('arm@') || key.startsWith('fer@')) return dayOcc(k).find(o => o.key === key) || occ(addD(pd(k), -40), addD(pd(k), 40)).find(o => o.key === key);
   return dayOcc(k).find(o => o.key === key) || (S.ev[id] && occ(addD(pd(k), -400), addD(pd(k), 2)).find(o => o.key === key));
 }
 const touchEv = e => { const t = Date.now(); M.dirty[e.id] = t; if (e.d) e.d.m = t; }; // m = Zeit der Änderung (für Konflikte)
@@ -461,7 +476,9 @@ Object.assign(H, {
   ecal(v) { edRead(); U.ed.cal = v; shKeep(); },
   esave() {
     edRead(); const E = U.ed, d = E.d;
-    if (!d.t.trim()) d.t = 'Neuer Termin';
+    if (!d.t.trim()) d.t = d.bd ? '' : 'Neuer Termin';
+    if (d.bd && !d.t.trim()) { U.err = 'Bitte trag ein, wer Geburtstag hat.'; shKeep(); return; }
+    if (d.ck) { d.ck = d.ck.map(x => ({ i: x.i, t: String(x.t || '').trim() })).filter(x => x.t); if (!d.ck.length) delete d.ck; }
     d.t = d.t.trim();
     if (pdt(d.e) < pdt(d.s)) { U.err = 'Das Ende liegt vor dem Beginn.'; shKeep(); return; }
     if (d.rr && d.rr.u && d.rr.u < d.s.slice(0, 10)) { U.err = 'Die Wiederholung endet vor dem ersten Termin.'; shKeep(); return; }
@@ -474,7 +491,7 @@ Object.assign(H, {
   cal(id) { openSh({ t: 'cal', id }); },
   chide(id) { if (S.set.hide[id]) delete S.set.hide[id]; else S.set.hide[id] = 1; prefsDirty(); U.dirtyView = 1; keepSh(); },
   xoff(k) { if (k !== 'arm' && k !== 'lumi') return; S.set[k] = 0; prefsDirty(); U.sh = null; U.dirtyView = 0; render(); toast(k === 'arm' ? 'Reisen ausgeblendet' : 'Training ausgeblendet', 'Wieder einschalten unter Einstellungen › Aus deinen Apps.'); },
-  sx(k) { S.set[k] = S.set[k] ? 0 : 1; prefsDirty(); U.dirtyView = 1; keepSh(); if ((k === 'lumi' || k === 'cyc' || k === 'arm') && S.set[k]) { EXT.at = 0; extPull(); } },
+  sx(k) { S.set[k] = S.set[k] ? 0 : 1; prefsDirty(); U.dirtyView = 1; keepSh(); if ((k === 'lumi' || k === 'cyc' || k === 'arm') && S.set[k]) { EXT.at = 0; extPull(); } if (k === 'ferOn' && S.set[k]) ferGet(); },
   newcal() { const used = Object.values(S.cals).map(c => c.color); const color = CCOL.find(c => !used.includes(c)) || CCOL[5]; const id = rid(); S.cals[id] = { id, name: 'Neuer Kalender', color, kind: 'cal', owner: CL.uid || '', loc: 1 }; M.cdirty[id] = Date.now(); save(); cloudDirty(); openSh({ t: 'cal', id }); setTimeout(() => { const n = $('#cn'); if (n) { n.focus(); n.select(); } }, 80); },
   ccol(v, el) { const c = S.cals[el.dataset.id]; if (!c) return; c.color = v; M.cdirty[c.id] = Date.now(); save(); cloudDirty(); U.dirtyView = 1; keepSh(); },
   cdef(id) { S.set.def = id; prefsDirty(); keepSh(); },

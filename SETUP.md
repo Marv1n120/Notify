@@ -8,6 +8,7 @@ Lune nutzt dasselbe Konto wie armoire und Lumi. Teil A bis D brauchst du für di
 3. Links auf **Pages** tippen.
 4. Bei **Branch** `claude/gifted-meitner-u1fqnz` wählen (bzw. `main`, falls es den gibt), daneben `/ (root)`, dann **Save**.
 5. Ein bis zwei Minuten warten. Lune ist dann unter **https://marv1n120.github.io/notify/** erreichbar.
+6. Wichtig: Die Adresse unterscheidet Groß- und Kleinschreibung. Das Repository muss **notify** heißen (alles klein). Steht oben **Notify** mit großem N: **Settings** öffnen, ganz oben bei **Repository name** `notify` eintragen, **Rename** tippen. Danach wieder ein bis zwei Minuten warten.
 
 ## Teil B: Datenbank vorbereiten (Supabase)
 1. Öffne supabase.com, melde dich an und öffne dasselbe Projekt wie bei armoire.
@@ -61,3 +62,19 @@ Wenn ihr beide Mitteilungen eingeschaltet habt, bekommt die andere Person eine N
 
 ## Termine per Sprache
 Unten rechts neben dem Plus ist ein Mikrofon. Antippen und einfach sagen, zum Beispiel: "Am 11. Februar um 20 Uhr gehe ich mit Lisa ins Kino in Lingen. Morgen um 9 Zahnarzt." Lune zeigt die erkannten Termine, du tippst auf **Alle eintragen**. Klappt das Mikrofon in der App nicht, tippe auf **Mit Tastatur sprechen** und nutze das Mikrofon der iPhone-Tastatur.
+
+## Teil F: Neue Funktionen vom 25.12.2026 freischalten (einmalig)
+Schulferien, Geburtstage, Checklisten, Wetter und Fahrzeit gehen sofort. Für Kommentare und Fotos, die eigene Farbe in gemeinsamen Kalendern und die Nachrichten sind zwei kurze Schritte nötig:
+1. Supabase öffnen › **SQL Editor** › **New query**. Den kompletten Inhalt von `supabase/setup.sql` aus GitHub hineinkopieren und **Run** tippen. (Darf mehrfach laufen, es geht nichts verloren.)
+2. Supabase › **Edge Functions** › **push** öffnen › **Code** (bzw. Bearbeiten). Den alten Code ganz löschen, den kompletten Inhalt von `supabase/functions/push/index.ts` aus GitHub hineinkopieren und **Deploy** tippen. „Verify JWT“ bleibt aus.
+3. In Lune oben auf das Zeitungssymbol tippen: Die Nachrichten sollten erscheinen. Unter **Quellen** wählst du aus (Tagesschau, ZDFheute, NPR, New York Times, BBC …).
+
+## Zuhause, Tagesübersicht, Losfahren
+- Einstellungen › **Wetter und Fahrzeit** › Zuhause: deinen Ort eintragen (z. B. „Lingen“). Daraus kommen das Wetter in der Tagesübersicht und die Fahrzeit.
+- Einstellungen › **Mitteilungen**: „Tagesübersicht am Morgen“ (Uhrzeit wählbar, mit Wetter und den drei wichtigsten Schlagzeilen) und „Losfahr-Hinweis“ (Lune rechnet die Fahrzeit vom Zuhause oder von dort, wo du Lune zuletzt geöffnet hast, und meldet sich rechtzeitig mit 10 Minuten Puffer).
+
+## Termine aus einem anderen Kalender übernehmen
+Lune liest Kalenderdateien (.ics). Einstellungen › **Termine importieren (.ics)** › Datei wählen. Termine, die schon da sind, werden nicht doppelt eingetragen.
+- **Apple Kalender** (iPhone): Teilen eines Kalenders als Datei geht am iPhone nicht direkt. Am einfachsten über iCloud.com am Computer oder ein Abo-Link.
+- **Google Kalender**: calendar.google.com › Einstellungen › Importieren & Exportieren › Exportieren, die ZIP enthält .ics-Dateien.
+- **TimeTree**: TimeTree hat keine offizielle Export-Funktion und keine Schnittstelle mehr. Wenn TimeTree mit dem iPhone-Kalender verbunden ist, kann man von dort weiter; sonst bleibt nur Abtippen bzw. Termine per Sprache.

@@ -1,6 +1,6 @@
 /* Lune Service Worker: App offline nutzbar, Mitteilungen, Zahl am App-Symbol. Bei jeder Veröffentlichung VERSION hochzählen. */
-const VERSION = 'lune-v3';
-const FILES = ['./', 'index.html', 'core.js', 'ui.js', 'voice.js', 'cloud.js', 'push.js', 'config.js', 'manifest.json', 'vendor/supabase.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const VERSION = 'lune-v4';
+const FILES = ['./', 'index.html', 'core.js', 'ui.js', 'voice.js', 'extra.js', 'cloud.js', 'push.js', 'config.js', 'manifest.json', 'vendor/supabase.js', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== VERSION && k !== 'lune-badge').map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
@@ -18,7 +18,8 @@ async function badge(add) {
   const c = await caches.open(BADGE), r = await c.match(BKEY);
   const n = add ? (r ? +(await r.text()) || 0 : 0) + 1 : 0;
   await c.put(BKEY, new Response(String(n)));
-  try { if (n && self.navigator.setAppBadge) await self.navigator.setAppBadge(n); else if (!n && self.navigator.clearAppBadge) await self.navigator.clearAppBadge(); } catch (e) {}
+  // Nur setzen; Löschen macht die Seite (clearAppBadge im Worker lässt Chrome abstürzen)
+  try { if (n && self.navigator.setAppBadge) await self.navigator.setAppBadge(n); } catch (e) {}
 }
 self.addEventListener('push', e => {
   let m = {}; try { m = e.data ? e.data.json() : {}; } catch (err) { m = { t: 'Lune', b: e.data ? e.data.text() : '' }; }
@@ -29,12 +30,12 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const u = (e.notification.data && e.notification.data.u) || '', d = (/d=(\d{4}-\d\d-\d\d)/.exec(u) || [])[1];
+  const u = (e.notification.data && e.notification.data.u) || '', d = (/d=(\d{4}-\d\d-\d\d)/.exec(u) || [])[1], n = /[?&]n=/.test(u);
   e.waitUntil((async () => {
     await badge(0);
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
     const c = all.find(x => x.url.startsWith(self.registration.scope));
-    if (c) { await c.focus(); if (d) c.postMessage({ lune: 'go', d }); return; }
+    if (c) { await c.focus(); if (d || n) c.postMessage({ lune: 'go', d, n }); return; }
     await self.clients.openWindow(self.registration.scope + (u || ''));
   })());
 });

@@ -103,7 +103,9 @@ async function cSync() {
     } else if (!rp && !M.pdirty) M.pdirty = Date.now();
     // 2. Kalender und Personen (klein, immer ganz)
     const cals = await pageAll(() => sb.from('kal_cals').select('id,owner,name,color,kind,updated_at').order('id'));
-    const mems = await pageAll(() => sb.from('kal_members').select('cal_id,user_id,name,role').order('cal_id'));
+    let mems;
+    try { mems = await pageAll(() => sb.from('kal_members').select(MCOL ? 'cal_id,user_id,name,role,color' : 'cal_id,user_id,name,role').order('cal_id')); }
+    catch (e) { if (!MCOL || !/color/i.test(e.message || '')) throw e; MCOL = 0; mems = await pageAll(() => sb.from('kal_members').select('cal_id,user_id,name,role').order('cal_id')); }
     const remote = {}; for (const c of cals) remote[c.id] = c;
     // lokaler persönlicher Kalender (vor der Anmeldung angelegt) in den vorhandenen persönlichen Kalender des Kontos übernehmen
     const rOwn = cals.find(c => c.kind === 'own' && c.owner === uid);
@@ -125,7 +127,8 @@ async function cSync() {
     for (const c of Object.values(S.cals)) if (c.loc && !remote[c.id] && S.cals[c.id]) next[c.id] = c; // noch nicht hochgeladen
     for (const id of Object.keys(S.cals)) if (!next[id]) { changed = true; delete S.set.hide[id]; delete M.known[id]; }
     S.cals = next;
-    const mem = {}; for (const m of mems) (mem[m.cal_id] = mem[m.cal_id] || []).push({ user_id: m.user_id, name: m.name, role: m.role });
+    const mem = {}; for (const m of mems) (mem[m.cal_id] = mem[m.cal_id] || []).push({ user_id: m.user_id, name: m.name, role: m.role, color: m.color || '' });
+    if (MCOL && mems.some(m => m.user_id === uid && (m.color || '') !== (S.set.pcol || ''))) { try { await sb.from('kal_members').update({ color: S.set.pcol || '' }).eq('user_id', uid); for (const m of mems) if (m.user_id === uid) { m.color = S.set.pcol || ''; } for (const l of Object.values(mem)) for (const m of l) if (m.user_id === uid) m.color = S.set.pcol || ''; } catch (e) {} }
     if (JSON.stringify(mem) !== JSON.stringify(S.mem)) changed = true;
     S.mem = mem;
     // Termine aus Kalendern, die es nicht mehr gibt (gelöscht, verlassen, entfernt)
@@ -136,7 +139,7 @@ async function cSync() {
       const { data, error } = await sb.from('kal_cals').upsert(cup, { onConflict: 'id' }).select('id,owner,updated_at');
       if (error) throw error;
       changed = true;
-      for (const r of data) { const c = S.cals[r.id]; if (c) { c.owner = r.owner; c.loc = 0; } delete M.cdirty[r.id]; if (!(S.mem[r.id] || []).length) S.mem[r.id] = [{ user_id: uid, name: S.name, role: 'owner' }]; M.known[r.id] = 1; }
+      for (const r of data) { const c = S.cals[r.id]; if (c) { c.owner = r.owner; c.loc = 0; } delete M.cdirty[r.id]; if (!(S.mem[r.id] || []).length) S.mem[r.id] = [{ user_id: uid, name: S.name, role: 'owner', color: S.set.pcol || '' }]; M.known[r.id] = 1; }
     }
     // 4. Termine holen: neue Kalender ganz, sonst seit dem letzten Abgleich
     const newIds = Object.keys(S.cals).filter(id => !M.known[id] && !S.cals[id].loc);
@@ -306,6 +309,7 @@ document.addEventListener('visibilitychange', () => {
   if (j) localStorage.setItem('lune-join', j);
   if (/^\d{4}-\d\d-\d\d$/.test(dq)) { U.sel = dq; U.cur = pd(dq); } // aus einer Mitteilung
   if (j || dq) history.replaceState(null, '', location.pathname);
+  if (q.get('n')) setTimeout(() => { if (S.onb) H.news(); }, 300);
   render();
   if (S.onb && localStorage.getItem('lune-join')) openSh({ t: 'join', code: localStorage.getItem('lune-join') });
   cloudInit();

@@ -31,7 +31,7 @@ function puCard() {
   else if (Notification.permission === 'denied') body = `<p class="hint" style="margin:0 4px 14px">Mitteilungen sind für Lune ausgeschaltet. Einschalten: ${puIOS() ? 'Einstellungen-App › Mitteilungen › Lune › Mitteilungen erlauben' : 'in den Einstellungen des Browsers'}.</p>`;
   else if (!PU.on) body = `<button class="btn" data-a="puon" ${PU.busy ? 'disabled' : ''}>${PU.busy ? 'Einen Moment …' : 'Mitteilungen einschalten'}</button><p class="hint" style="margin:-4px 4px 14px">Dann erinnert dich Lune an Termine, auch wenn die App zu ist, und meldet, wenn jemand in einem gemeinsamen Kalender etwas einträgt.</p>`;
   else body = `<div class="grp"><div class="row"><div class="lb"><div>Mitteilungen auf diesem Gerät</div><div class="xs mut">Eingeschaltet</div></div>${tgl(1, 'puoff')}</div>
-    ${row('pRem', 'Erinnerungen an Termine', 'Zur Zeit, die beim Termin eingestellt ist')}${row('pnew', 'Neues in gemeinsamen Kalendern', 'Wenn jemand anderes etwas einträgt')}${row('pOth', 'Auch an Termine anderer erinnern', 'Termine, die jemand anderes in einem gemeinsamen Kalender eingetragen hat')}</div>
+    ${row('pRem', 'Erinnerungen an Termine', 'Zur Zeit, die beim Termin eingestellt ist')}${xPushRows()}${row('pnew', 'Neues in gemeinsamen Kalendern', 'Neue Termine und Kommentare von anderen')}${row('pOth', 'Auch an Termine anderer erinnern', 'Termine, die jemand anderes in einem gemeinsamen Kalender eingetragen hat')}</div>${xPushHint()}
     <button class="btn2" data-a="putest">Test-Mitteilung senden</button>`;
   return `<div id="pucd"><div class="xs mut" style="margin:6px 4px 6px;font-weight:600;letter-spacing:.3px">MITTEILUNGEN</div>${PU.err ? `<div class="err">${esc(PU.err)}</div>` : ''}${PU.msg ? `<div class="ok">${esc(PU.msg)}</div>` : ''}${body}</div>`;
 }
@@ -71,6 +71,7 @@ async function puPlan(force) {
   if (!sb || !CL.uid || !S.set.push || !navigator.onLine) return;
   const now = new Date(), items = [];
   if (S.set.pRem !== 0) for (const o of occ(addD(now, -1), addD(now, 31))) {
+    if (o.x === 'fer') continue;
     if (!o.ev) continue; const al = o.ev.d.al; if (al == null || al === -1) continue;
     if (o.ev.cb && o.ev.cb !== CL.uid && !S.set.pOth) continue;
     const ft = new Date(+o.s - al * 6e4); if (+ft < +now - 6e4) continue;
@@ -78,6 +79,7 @@ async function puPlan(force) {
     items.push({ k: o.key + '|' + al, at: ft.toISOString(), t: o.t || 'Termin', b: (o.ad ? day + ', ganztägig' : day + ', ' + tk(o.s) + ' Uhr') + (o.loc ? ' · ' + o.loc : ''), u: '?d=' + dk(o.s) });
     if (items.length >= 500) break;
   }
+  try { items.push(...(await xPlanItems(now))); } catch (e) { console.warn(e); }
   const h = JSON.stringify(items), last = localStorage.getItem('lune-pph') || '', lt = +localStorage.getItem('lune-ppt') || 0;
   if (!force && h.length + ':' + hashS(h) === last && Date.now() - lt < 12 * 36e5) return;
   clearTimeout(PPT);
@@ -102,10 +104,11 @@ async function puNew(list) {
 // Zahl am App-Symbol zurücksetzen, sobald Lune offen ist
 function puBadge0() {
   try { if (navigator.clearAppBadge) navigator.clearAppBadge().catch(() => {}); } catch (e) {}
-  try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage({ lune: 'badge0' }); } catch (e) {}
+  // Zähler direkt im Speicher zurücksetzen (nicht über den Service Worker: clearAppBadge im Worker lässt Chrome abstürzen)
+  try { if (window.caches) caches.open('lune-badge').then(c => c.put('n', new Response('0'))).catch(() => {}); } catch (e) {}
 }
 // Mitteilung angetippt: zum Tag springen
-function puGo(d) { if (!/^\d{4}-\d\d-\d\d$/.test(d || '')) return; U.sel = d; U.cur = pd(d); U.sh = null; U.scrollT = 1; render(); openSh({ t: 'day', k: d }); }
-if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.lune === 'go') puGo(e.data.d); });
+function puGo(d, n) { if (n) { U.sh = null; render(); H.news(); return; } if (!/^\d{4}-\d\d-\d\d$/.test(d || '')) return; U.sel = d; U.cur = pd(d); U.sh = null; U.scrollT = 1; render(); openSh({ t: 'day', k: d }); }
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { if (e.data && e.data.lune === 'go') puGo(e.data.d, e.data.n); });
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') puBadge0(); });
 setTimeout(() => { puBadge0(); puInit(); }, 1200);

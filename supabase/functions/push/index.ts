@@ -57,9 +57,61 @@ async function encrypt(text, p256dh, auth) {
 }
 async function send(v, row) {
   const aud = new URL(row.endpoint).origin;
-  const body = await encrypt(JSON.stringify({ t: row.title, b: row.body, u: row.url, k: row.kind, id: row.alert }), row.p256dh, row.auth);
+  const body = await encrypt(JSON.stringify({ t: row.title, b: (await withNews(row)).slice(0, 600), u: row.url, k: row.kind, id: row.alert }), row.p256dh, row.auth);
   const r = await fetch(row.endpoint, { method: 'POST', headers: { TTL: '7200', Urgency: 'high', 'Content-Encoding': 'aes128gcm', 'Content-Type': 'application/octet-stream', Authorization: 'vapid t=' + (await jwt(v, aud)) + ', k=' + v.pub }, body });
   return r.status;
+}
+
+// ---------- Nachrichten (feste Liste von RSS-Feeds, kein beliebiger Abruf) ----------
+const FEEDS = {
+  ts: 'https://www.tagesschau.de/index~rss2.xml', zdf: 'https://www.zdf.de/rss/zdf/nachrichten', dlf: 'https://www.deutschlandfunk.de/nachrichten-100.rss',
+  sp: 'https://www.spiegel.de/schlagzeilen/index.rss', zeit: 'https://newsfeed.zeit.de/index', ndr: 'https://www.ndr.de/nachrichten/niedersachsen/index-rss.xml',
+  npr: 'https://feeds.npr.org/1001/rss.xml', nyt: 'https://rss.nytimes.com/services/xml/rss/nyt/HomePage.xml', cbs: 'https://www.cbsnews.com/latest/rss/main',
+  bbc: 'https://feeds.bbci.co.uk/news/world/rss.xml', gu: 'https://www.theguardian.com/world/rss',
+  sps: 'https://www.sportschau.de/index~rss2.xml', ks: 'https://newsfeed.kicker.de/news/aktuell', hs: 'https://www.heise.de/rss/heise-top-atom.xml'
+};
+const NC = {};
+const ENT = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ', auml: 'ä', ouml: 'ö', uuml: 'ü', Auml: 'Ä', Ouml: 'Ö', Uuml: 'Ü', szlig: 'ß', ndash: '–', mdash: '—', hellip: '…', bdquo: '„', ldquo: '“', rdquo: '”', lsquo: '‘', rsquo: '’', euro: '€' };
+const untag = (x) => String(x || '').replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]*>/g, ' ')
+  .replace(/&(#x?[0-9a-f]+|[a-z]+);/gi, (m, e) => e[0] === '#' ? String.fromCodePoint(e[1] === 'x' || e[1] === 'X' ? parseInt(e.slice(2), 16) : +e.slice(1)) : (ENT[e] ?? m))
+  .replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+const tagv = (b, n) => { const m = new RegExp('<' + n + '(?:\\s[^>]*)?>([\\s\\S]*?)</' + n + '>', 'i').exec(b); return m ? m[1] : ''; };
+function short(t) { t = t.replace(/\s*\[mehr\]\s*$/i, ''); if (t.length <= 220) return t; const c = t.slice(0, 220), i = Math.max(c.lastIndexOf('. '), c.lastIndexOf('? '), c.lastIndexOf('! ')); return i > 80 ? c.slice(0, i + 1) : c.replace(/\s+\S*$/, '') + ' …'; }
+function parseFeed(x) {
+  const out = [], re = /<(item|entry)[\s>][\s\S]*?<\/\1>/gi; let m;
+  while ((m = re.exec(x)) && out.length < 25) {
+    const b = m[0], t = untag(tagv(b, 'title')); if (!t) continue;
+    let l = untag(tagv(b, 'link')); if (!l) { const a = /<link[^>]*href="([^"]+)"/i.exec(b); l = a ? a[1] : ''; }
+    const d = untag(tagv(b, 'description') || tagv(b, 'summary') || tagv(b, 'content'));
+    const ts = Date.parse(untag(tagv(b, 'pubDate') || tagv(b, 'updated') || tagv(b, 'published') || tagv(b, 'dc:date'))) || 0;
+    if (!/^https?:\/\//.test(l)) l = '';
+    out.push({ t: t.slice(0, 200), d: short(d === t ? '' : d), l, ts });
+  }
+  return out;
+}
+async function feed(k) {
+  const c = NC[k]; if (c && Date.now() - c.at < 10 * 60e3) return c.it;
+  try {
+    const r = await fetch(FEEDS[k], { headers: { 'User-Agent': 'Lune-Kalender/1.0 (Nachrichtenueberblick)', Accept: 'application/rss+xml, application/xml, text/xml' }, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) throw new Error(String(r.status));
+    const it = parseFeed(await r.text()); NC[k] = { at: Date.now(), it }; return it;
+  } catch (e) { return c ? c.it : null; }
+}
+async function news(keys) {
+  keys = [...new Set(keys)].filter((k) => FEEDS[k]).slice(0, 12);
+  const res = await Promise.all(keys.map(feed)), out = {};
+  keys.forEach((k, i) => { out[k] = res[i]; });
+  return out;
+}
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'apikey, authorization, content-type, x-client-info', 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS' };
+// Morgen-Mitteilung: die wichtigsten Schlagzeilen anhängen (?n=ts.npr in der Adresse)
+async function withNews(row) {
+  const m = /[?&]n=([a-z.]+)/.exec(row.url || ''); if (!m) return row.body;
+  try {
+    const all = await news(m[1].split('.')), hs = [];
+    for (let i = 0; i < 3 && hs.length < 3; i++) for (const k of Object.keys(all)) { const x = (all[k] || [])[i]; if (x && hs.length < 3 && !hs.includes(x.t)) hs.push(x.t); }
+    return hs.length ? (row.body ? row.body + '\n' : '') + 'Nachrichten: ' + hs.join(' · ') : row.body;
+  } catch (e) { return row.body; }
 }
 async function run() {
   const v = await vapid();
@@ -75,8 +127,11 @@ async function run() {
   return { sent: ok.length, gone: gone.length, fail };
 }
 async function handle(req) {
+  if (req && req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  const q = req && req.url ? new URL(req.url).searchParams : null;
+  if (q && q.get('news')) return new Response(JSON.stringify(await news(q.get('news').split(/[.,]/))), { headers: Object.assign({ 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=300' }, CORS) });
   try { return new Response(JSON.stringify(await run()), { headers: { 'Content-Type': 'application/json' } }); }
   catch (e) { console.error(e); return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 500, headers: { 'Content-Type': 'application/json' } }); }
 }
 if (globalThis.Deno && Deno.serve) Deno.serve(handle);
-globalThis.__lunePush = { handle, encrypt, jwt, vapid, b64e, b64d };
+globalThis.__lunePush = { handle, encrypt, jwt, vapid, b64e, b64d, parseFeed, news, withNews };

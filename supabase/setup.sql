@@ -159,3 +159,52 @@ grant select, insert, update on public.kal_events to authenticated;
 grant select, insert, update, delete on public.kal_prefs to authenticated;
 revoke all on function public.kal_invite(text), public.kal_join(text, text), public.kal_is_member(text) from public, anon;
 grant execute on function public.kal_invite(text), public.kal_join(text, text), public.kal_is_member(text) to authenticated;
+
+-- ---------- Ergänzung 25.12.2026: Farbe je Person, Kommentare und Fotos an Terminen ----------
+alter table public.kal_members add column if not exists color text not null default '';
+
+create table if not exists public.kal_comments (
+  id text primary key default gen_random_uuid()::text,
+  ev_id text not null,
+  cal_id text not null references public.kal_cals(id) on delete cascade,
+  user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  name text not null default '',
+  body text not null default '',
+  img text,
+  created_at timestamptz not null default now(),
+  constraint kal_comments_size check (length(body) <= 2000 and (img is null or (length(img) <= 400000 and img like 'data:image/%')))
+);
+create index if not exists kal_comments_ev on public.kal_comments (ev_id, created_at);
+
+-- Absender, Name und Zeit setzt der Server
+create or replace function public.kal_comments_touch() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  new.user_id := auth.uid();
+  new.name := coalesce((select name from public.kal_members where cal_id = new.cal_id and user_id = auth.uid()), '');
+  new.created_at := now();
+  return new;
+end $$;
+drop trigger if exists kal_comments_touch on public.kal_comments;
+create trigger kal_comments_touch before insert on public.kal_comments for each row execute function public.kal_comments_touch();
+
+-- Mitglieder dürfen an der eigenen Zeile nur Name und Farbe ändern (nicht Kalender, Person oder Rolle)
+create or replace function public.kal_members_keep() returns trigger
+language plpgsql as $$
+begin
+  new.cal_id := old.cal_id; new.user_id := old.user_id; new.role := old.role;
+  new.color := left(coalesce(new.color, ''), 9); new.name := left(coalesce(new.name, ''), 60);
+  return new;
+end $$;
+drop trigger if exists kal_members_keep on public.kal_members;
+create trigger kal_members_keep before update on public.kal_members for each row execute function public.kal_members_keep();
+
+alter table public.kal_comments enable row level security;
+drop policy if exists kal_cm_sel on public.kal_comments;
+drop policy if exists kal_cm_ins on public.kal_comments;
+drop policy if exists kal_cm_del on public.kal_comments;
+create policy kal_cm_sel on public.kal_comments for select to authenticated using (public.kal_is_member(cal_id));
+create policy kal_cm_ins on public.kal_comments for insert to authenticated with check (public.kal_is_member(cal_id) and exists (select 1 from public.kal_events e where e.id = ev_id and e.cal_id = kal_comments.cal_id));
+create policy kal_cm_del on public.kal_comments for delete to authenticated using (user_id = auth.uid());
+revoke all on public.kal_comments from anon;
+grant select, insert, delete on public.kal_comments to authenticated;

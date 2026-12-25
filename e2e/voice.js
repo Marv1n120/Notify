@@ -4,13 +4,16 @@ const SHOT = process.env.SHOT || '/tmp/claude-0/s/520948152255/scratchpad/lune';
 let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEHL ') + m); if (!c) fails++; };
 // [Satz, erwartete Termine: [Titel, Beginn, Ende, Ort]]
 const CASES = [
+  ['Lisa hat am 3. Mai Geburtstag', [['Lisa', '2027-05-03', '2027-05-03']]],
+  ['Ben wird am 4. Juli 30', [['Ben', '2027-07-04']]],
+  ['Geburtstag von Tom am 12. Juni', [['Tom', '2027-06-12']]],
   ['Jetzt 11. Februar um 20 Uhr gehe ich ins Kino in Lingen zum Beispiel', [['Kino Lingen', '2027-02-11T20:00', '2027-02-11T22:30', 'Lingen']]],
   ['Am 11. Februar um 20 Uhr gehe ich mit Lisa ins Kino in Lingen', [['Kino Lingen mit Lisa', '2027-02-11T20:00']]],
   ['morgen um 9 Zahnarzt und am Freitag um halb 8 Essen mit Lisa und Tom', [['Zahnarzt', '2026-12-26T09:00', '2026-12-26T10:00'], ['Essen mit Lisa und Tom', '2027-01-01T19:30']]],
   ['Hey Lune, trag ein: übermorgen Friseur um 15 Uhr. Danach Einkaufen', [['Friseur', '2026-12-27T15:00'], ['Einkaufen', '2026-12-27', '2026-12-27']]],
   ['nächste Woche Dienstag von 14 bis 16 Uhr Meeting', [['Meeting', '2026-12-29T14:00', '2026-12-29T16:00']]],
   ['Urlaub vom 3. bis 10. August in Italien', [['Urlaub Italien', '2027-08-03', '2027-08-10', 'Italien']]],
-  ['Am Samstag Geburtstag von Oma', [['Geburtstag von Oma', '2026-12-26', '2026-12-26']]],
+  ['Am Samstag Geburtstag von Oma', [['Oma', '2026-12-26', '2026-12-26']]],
   ['Ich fahre am 2.1. nach Hamburg', [['Fahrt nach Hamburg', '2027-01-02']]],
   ['heute abend um 8 Treffen mit Max, erinnere mich eine Stunde vorher', [['Treffen mit Max', '2026-12-25T20:00']]],
   ['am elften März um viertel nach drei Arzttermin beim Hausarzt', [['Arzttermin Hausarzt', '2027-03-11T15:15']]],

@@ -17,10 +17,10 @@
     };
     function from(t) {
       const mk = (op, extra) => { const st = Object.assign({ t, op, eq: {}, gt: null, a: 0, b: 1e9 }, extra); const o = {
-        select() { st.ret = 1; return o; }, eq(c, v) { st.eq[c] = v; return o; }, gt(c, v) { st.gt = [c, v]; return o; }, order() { return o; },
+        select(c) { st.ret = 1; if (c) st.cols = c; return o; }, eq(c, v) { st.eq[c] = v; return o; }, gt(c, v) { st.gt = [c, v]; return o; }, order() { return o; },
         range(a, b) { st.a = a; st.b = b; return o; }, limit(n) { st.b = n - 1; return o; },
         then(res, rej) { return call('db', Object.assign({ uid: uid() }, st)).then(res, rej); } }; return o; };
-      return { select() { return mk('select'); }, upsert(rows, opt) { return mk('upsert', { rows, on: opt && opt.onConflict }); }, update(v) { return mk('update', { v }); }, delete() { return mk('delete'); } };
+      return { select(c) { return mk('select', { cols: c }); }, insert(rows) { return mk('insert', { rows }); }, upsert(rows, opt) { return mk('upsert', { rows, on: opt && opt.onConflict }); }, update(v) { return mk('update', { v }); }, delete() { return mk('delete'); } };
     }
     const rpc = (name, args) => call('rpc', { uid: uid(), name, args });
     return { auth, from, rpc };
