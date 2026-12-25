@@ -111,6 +111,24 @@ input,select,textarea{font:inherit;color:var(--ink)}
 .fab{position:fixed;right:calc(18px + env(safe-area-inset-right));bottom:calc(22px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:29px;background:var(--red);color:#fff;display:grid;place-items:center;box-shadow:0 8px 24px color-mix(in srgb,var(--red) 45%,transparent);z-index:30}
 .fab svg{width:26px;height:26px;stroke:#fff;stroke-width:2.4;fill:none;stroke-linecap:round}
 .fab:active{transform:scale(.94)}
+.fab2{position:fixed;display:grid;place-items:center;border-radius:25px;z-index:30;color:var(--red);right:calc(88px + env(safe-area-inset-right));width:50px;height:50px;bottom:calc(26px + env(safe-area-inset-bottom));background:var(--card);border:1px solid var(--line);box-shadow:var(--sh)}
+.fab2 svg{stroke:var(--red);fill:none;width:23px;height:23px;stroke-width:2;stroke-linecap:round}
+.fab2:active{transform:scale(.94)}
+.vmic{display:flex;flex-direction:column;align-items:center;gap:8px;width:100%;padding:18px 0 14px;margin:0 0 12px;border-radius:16px;background:var(--card);border:1px solid var(--line);color:var(--ink2);font-size:14px}
+.vmic svg{width:44px;height:44px;padding:14px;box-sizing:content-box;border-radius:50%;background:var(--red);stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round}
+.vmic.on svg{animation:vpulse 1.2s ease-in-out infinite}
+@keyframes vpulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--red) 45%,transparent)}50%{box-shadow:0 0 0 14px transparent}}
+@media (prefers-reduced-motion:reduce){.vmic.on svg{animation:none;outline:3px solid color-mix(in srgb,var(--red) 40%,transparent)}}
+.vgrp{padding:0}
+.vc{display:flex;gap:10px;padding:12px 6px 12px 12px;border-top:1px solid var(--line);align-items:flex-start}
+.vc:first-child{border-top:0}
+.vc .cb{width:4px;align-self:stretch;border-radius:2px;flex:none}
+.vc .tx{flex:1;min-width:0}
+.vc .tx b{display:block;font-weight:600;font-size:16px;margin-bottom:2px}
+.vc .tx>span{display:block;font-size:13px;color:var(--ink2)}
+.vc .tx .wn{color:var(--red);font-size:12.5px;margin-top:2px}
+.vc .vcal{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.vc .ib svg{stroke:var(--mut)}
 /* Blätter */
 .ov{position:fixed;inset:0;background:rgba(0,0,0,.28);z-index:50;animation:fi .18s ease}
 .sh{position:fixed;left:0;right:0;bottom:0;z-index:51;background:var(--bg);border-radius:18px 18px 0 0;max-height:calc(100dvh - env(safe-area-inset-top) - 18px);overflow:auto;padding:6px 16px calc(24px + env(safe-area-inset-bottom));animation:su .26s cubic-bezier(.2,.9,.3,1);box-shadow:var(--sh);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
@@ -199,6 +217,7 @@ html[data-theme=dark] .ok{color:#62D98A}
 <script src="vendor/supabase.js"></script>
 <script src="core.js"></script>
 <script src="ui.js"></script>
+<script src="voice.js"></script>
 <script src="cloud.js"></script>
 </body>
 </html>

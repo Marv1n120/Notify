@@ -331,7 +331,7 @@ function render0() {
   if (!S.onb) { $('#app').innerHTML = obView() + sheet(); return; }
   const y = scrollY, keepQ = document.activeElement && document.activeElement.id === 'q';
   const main = U.v === 'm' ? monthView() : U.v === 'w' ? timeView(mondayOf(U.cur), 7) : U.v === 'd' ? timeView(pd(U.sel), 1) : listView();
-  $('#app').innerHTML = header() + main + `<button class="fab" data-a="new" aria-label="Neuer Termin">${ICO.plus}</button>` + sheet() + toastHtml();
+  $('#app').innerHTML = header() + main + `<button class="fab2" data-a="spo" aria-label="Termine sagen">${ICO.mic}</button><button class="fab" data-a="new" aria-label="Neuer Termin">${ICO.plus}</button>` + sheet() + toastHtml();
   const hd = $('#hd'); const h = hd ? hd.offsetHeight : HH;
   document.documentElement.style.setProperty('--hh', h + 'px');
   if (U.v === 'm' && Math.abs(h - HH) > 4) { HH = h; const n = $('#sw'); if (n) n.outerHTML = monthView(); }
@@ -425,7 +425,9 @@ Object.assign(H, {
   },
   new(k) { U.ed = newDraft(typeof k === 'string' && /^\d{4}-/.test(k) ? k : U.sel); openSh({ t: 'ed' }); setTimeout(() => $('#et') && $('#et').focus(), 60); },
   open(key, el) { const o = findOcc(key, el.dataset.k); if (o) openSh({ t: 'ev', o }); },
-  shx() { if (U.sh && U.sh.t === 'ed') { U.ed = null; } U.sh = null; U.err = ''; shR0(); if (U.dirtyView) { U.dirtyView = 0; U.keepY = 1; render(); } },
+  shx() { if (U.sh && U.sh.t === 'ed' && U.ed && U.ed.vi != null && U.vs) { U.ed = null; openSh({ t: 'voice' }); return; }
+    if (U.sh && U.sh.t === 'voice') { if (window.spStop) window.spStop(); U.vs = null; }
+    if (U.sh && U.sh.t === 'ed') { U.ed = null; } U.sh = null; U.err = ''; shR0(); if (U.dirtyView) { U.dirtyView = 0; U.keepY = 1; render(); } },
   shback() { U.sh = U.sh.back || null; shR0(); },
   toastx() { TOAST = null; document.querySelectorAll('.toast').forEach(n => n.remove()); },
   edit() { const o = U.sh.o, e = o.ev; const d = clone(e.d); const dur = evEnd(e.d) - pdt(e.d.s);
@@ -513,6 +515,7 @@ const CH = {
 // Speichern mit Geltungsbereich bei Wiederholungen: one | next | all
 function edCommit(scope) {
   const E = U.ed, d = clone(E.d), showK = E.d.s.slice(0, 10);
+  if (E.vi != null && U.vs) { const it = U.vs.items[E.vi]; if (it) Object.assign(it, { d, cal: E.cal, hand: 1, noDate: 0, noTime: 0 }); U.ed = null; openSh({ t: 'voice' }); return; }
   const ne = (data, cal) => ({ id: rid(), cal, d: data, del: 0 });
   if (!E.id) { evSave(ne(d, E.cal)); }
   else {
