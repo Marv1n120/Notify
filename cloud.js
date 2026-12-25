@@ -60,6 +60,7 @@ Object.assign(H, {
   },
   async logout() {
     if (!confirm('Abmelden? Deine Termine bleiben auf diesem Gerät.')) return;
+    await puDrop();
     await sb.auth.signOut(); EXT = {}; localStorage.removeItem('lune-ext'); CL.st = 'out'; CL.uid = ''; CL.msg = ''; U.dirtyView = 1; keepSh();
   },
   syncnow() { cSync(); }
@@ -152,6 +153,9 @@ async function cSync() {
     } else maxT = new Date(Date.now() - 5000).toISOString();
     // 5. eigene Änderungen hochladen
     const ids = Object.keys(M.dirty);
+    const fresh = {}; // neu in einem gemeinsamen Kalender → später Mitteilung an die anderen
+    for (const id of ids) { const e = S.ev[id]; if (e && !e.ua && !e.del && (S.mem[e.cal] || []).length > 1) fresh[id] = e; }
+    const freshOk = [];
     const rows = ids.map(id => S.ev[id]).filter(e => e && S.cals[e.cal] && !S.cals[e.cal].loc).map(e => ({ id: e.id, cal_id: e.cal, data: e.del ? null : e.d, deleted: !!e.del }));
     for (const id of ids) if (!S.ev[id]) delete M.dirty[id];
     for (let i = 0; i < rows.length; i += 200) {
@@ -163,7 +167,7 @@ async function cSync() {
         for (const row of part) { const r1 = await sb.from('kal_events').upsert([row], { onConflict: 'id' }).select('id,created_by,updated_by,updated_at'); if (r1.error) { if (/row-level|permission|violates/i.test(r1.error.message || '')) { delete M.dirty[row.id]; delete S.ev[row.id]; changed = true; } else throw r1.error; } else ok.push(...r1.data); }
       }
       for (const r of ok) {
-        const e = S.ev[r.id]; delete M.dirty[r.id];
+        const e = S.ev[r.id]; delete M.dirty[r.id]; if (fresh[r.id] && e && !e.del) freshOk.push(clone(e));
         if (e && e.del) delete S.ev[r.id]; else if (e) Object.assign(e, { ua: r.updated_at, cb: r.created_by, ub: r.updated_by });
         if (r.updated_at > maxT) maxT = r.updated_at;
       }
@@ -179,6 +183,8 @@ async function cSync() {
     await saveM(); save();
     CL.last = Date.now();
     extPull();
+    if (freshOk.length) puNew(freshOk);
+    puPlan(); if (!PU.key) puInit();
   } catch (e) {
     console.warn(e);
     CL.err = /kal_|does not exist|schema cache/i.test(e && e.message || '') ? 'Der Abgleich ist noch nicht eingerichtet (SETUP.md, Teil B). Deine Termine bleiben auf diesem Gerät.' : 'Abgleich fehlgeschlagen. Deine Termine bleiben auf dem Gerät und werden später abgeglichen.';
@@ -296,8 +302,10 @@ document.addEventListener('visibilitychange', () => {
   fixS();
   U.v = S.set.view || 'm'; U.scrollT = 1;
   // Einladungslink ?join=CODE
-  const q = new URLSearchParams(location.search), j = (q.get('join') || '').trim().toUpperCase();
-  if (j) { localStorage.setItem('lune-join', j); history.replaceState(null, '', location.pathname); }
+  const q = new URLSearchParams(location.search), j = (q.get('join') || '').trim().toUpperCase(), dq = q.get('d') || '';
+  if (j) localStorage.setItem('lune-join', j);
+  if (/^\d{4}-\d\d-\d\d$/.test(dq)) { U.sel = dq; U.cur = pd(dq); } // aus einer Mitteilung
+  if (j || dq) history.replaceState(null, '', location.pathname);
   render();
   if (S.onb && localStorage.getItem('lune-join')) openSh({ t: 'join', code: localStorage.getItem('lune-join') });
   cloudInit();

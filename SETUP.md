@@ -1,6 +1,6 @@
 # Lune einrichten (am iPad, Schritt für Schritt)
 
-Lune nutzt dasselbe Konto wie armoire und Lumi. Du musst nur drei Dinge einmal machen.
+Lune nutzt dasselbe Konto wie armoire und Lumi. Teil A bis D brauchst du für die App, Teil E für Mitteilungen aufs Handy.
 
 ## Teil A: Lune ins Internet stellen (GitHub Pages)
 1. Öffne auf github.com das Repository **notify**.
@@ -27,9 +27,37 @@ armoire und Lumi werden dabei nicht verändert (alles von Lune heißt `kal_…`)
 2. Unten auf **Teilen** (Quadrat mit Pfeil) tippen, dann **Zum Home-Bildschirm**.
 3. Lune vom Home-Bildschirm öffnen, Namen und Bundesland eintragen, mit dem Konto aus armoire oder Lumi anmelden.
 
+## Teil E: Mitteilungen aufs Handy (einmalig)
+Damit Erinnerungen auch kommen, wenn Lune geschlossen ist, braucht Supabase eine kleine Funktion, die jede Minute nachschaut, ob etwas fällig ist. Das kostet nichts (Gratis-Tarif reicht).
+
+**1. Die Funktion anlegen**
+1. Öffne im Repository die Datei `supabase/functions/push/index.ts`, tippe auf das Symbol mit den zwei Kästchen ("Copy raw file").
+2. In Supabase links auf **Edge Functions** tippen.
+3. **Deploy a new function** (oder **Create a new function**) antippen, dann **Via Editor**.
+4. Im Editor alles löschen, was schon dasteht, und den kopierten Text einsetzen.
+5. Als Namen der Funktion genau `push` eintragen (klein geschrieben).
+6. Auf **Deploy function** tippen und warten, bis sie fertig ist.
+7. In der Funktion den Bereich **Details** (oder **Settings**) öffnen. Dort den Schalter **Enforce JWT Verification** (bzw. **Verify JWT**) **ausschalten** und speichern. Die Funktion verschickt nur, was sowieso fällig ist, daher ist das unbedenklich.
+
+**2. Die Datenbank vorbereiten**
+1. Öffne im Repository die Datei `supabase/push.sql` und kopiere den Inhalt (Kästchen-Symbol).
+2. In Supabase **SQL Editor** › **New query**, einsetzen, **Run**. Unten muss "Success" stehen.
+
+**3. Auf dem iPhone einschalten**
+1. Lune vom Home-Bildschirm öffnen (nicht in Safari, sonst geht es nicht).
+2. Zahnrad › Bereich **Mitteilungen** › **Mitteilungen einschalten**. Das iPhone fragt, ob Lune Mitteilungen senden darf: **Erlauben**.
+3. **Test-Mitteilung senden** antippen und Lune schließen. Nach höchstens einer Minute kommt "Mitteilungen funktionieren".
+
+Kommt nach zwei Minuten nichts, schick mir ein Bildschirmfoto von Edge Functions › push › **Logs**.
+
 ## Gemeinsamer Kalender mit deiner Freundin
 1. Sie macht Teil D auf ihrem iPhone und meldet sich mit ihrem Konto an (das gleiche wie in Lumi).
 2. Du tippst oben auf das Kalender-Symbol, dann **Neuer Kalender**, gibst ihm einen Namen (z. B. "Wir").
 3. **Person einladen** antippen, dann **Code senden** und ihr per Nachricht schicken.
 4. Sie tippt auf den Link (oder in Lune auf Kalender-Symbol › **Mit Code beitreten** und gibt den Code ein).
 Ab dann seht ihr beide alle Termine in diesem Kalender. Eure persönlichen Kalender, euer Training und ihr Zyklus bleiben privat.
+
+Wenn ihr beide Mitteilungen eingeschaltet habt, bekommt die andere Person eine Nachricht, sobald jemand etwas in euren gemeinsamen Kalender einträgt (abschaltbar unter Zahnrad › Mitteilungen).
+
+## Termine per Sprache
+Unten rechts neben dem Plus ist ein Mikrofon. Antippen und einfach sagen, zum Beispiel: "Am 11. Februar um 20 Uhr gehe ich mit Lisa ins Kino in Lingen. Morgen um 9 Zahnarzt." Lune zeigt die erkannten Termine, du tippst auf **Alle eintragen**. Klappt das Mikrofon in der App nicht, tippe auf **Mit Tastatur sprechen** und nutze das Mikrofon der iPhone-Tastatur.

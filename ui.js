@@ -251,6 +251,7 @@ const SH = {
       <div class="xs mut" style="margin:6px 4px 6px;font-weight:600;letter-spacing:.3px">AUS DEINEN APPS</div>
       ${appsGrp()}
       <div class="grp"><div class="chips">${[['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, n]) => `<button class="chip${st.theme === k ? ' on' : ''}" data-a="thm" data-v="${k}">${n}</button>`).join('')}</div></div>
+      ${puCard()}
       ${acctCard()}
       <button class="btn2" data-a="ics">Termine exportieren (.ics)</button>
       <p class="hint" style="margin:-4px 4px 14px">Für Apple Kalender oder als Sicherung.</p>
@@ -357,7 +358,7 @@ function toastHtml() { return TOAST ? `<div class="toast" data-a="toastx"><span 
 function toast(t, s, col, ms = 6000) { TOAST = { t, s, col }; document.querySelectorAll('.toast').forEach(n => n.remove()); $('#app').insertAdjacentHTML('beforeend', toastHtml()); clearTimeout(TOT); TOT = setTimeout(() => { TOAST = null; document.querySelectorAll('.toast').forEach(n => n.remove()); }, ms); }
 let FIRED = (() => { try { return JSON.parse(localStorage.getItem('lune-fired') || '{}'); } catch (e) { return {}; } })();
 function remTick() {
-  if (!S.onb) return;
+  if (!S.onb || (typeof PU !== 'undefined' && PU.on && S.set.pRem !== 0)) return; // mit Mitteilungen kommt die Erinnerung vom Handy
   const now = new Date(), list = occ(addD(now, -1), addD(now, 9));
   for (const o of list) {
     if (!o.ev) continue; const al = o.ev.d.al; if (al == null || al === -1) continue;
@@ -390,7 +391,9 @@ function legalHtml() {
   <h3>4. Gemeinsame Kalender</h3><p>Alle Personen in einem gemeinsamen Kalender sehen dessen Termine, deinen Namen und wer einen Termin eingetragen oder geändert hat. Deine anderen Kalender sehen sie nicht. Einladungscodes gelten 7 Tage.</p>
   <h3>5. Lumi und armoire</h3><p>Lune liest aus deinem eigenen Konto dein geplantes Training und, wenn du es einschaltest, deinen Zyklus aus Lumi sowie Ziel und Datum deiner Reise aus armoire. Diese Angaben werden nur auf deinem Gerät angezeigt und nie in gemeinsame Kalender übernommen.</p>
   <h3>6. Feiertage</h3><p>Feiertage werden auf dem Gerät berechnet, dafür wird nichts gesendet.</p>
-  <h3>7. Löschen</h3><p>Abmelden lässt die Daten auf dem Gerät. Dein Konto löschst du in armoire unter Konto; dabei werden auch deine Kalender und Termine gelöscht. Termine, die du in gemeinsamen Kalendern anderer eingetragen hast, bleiben dort ohne deinen Namen.</p>
+  <h3>7. Termine per Sprache</h3><p>Beim Sprechen nutzt Lune die Spracherkennung deines Geräts. Je nach Gerät verarbeiten Apple oder Google dabei die Aufnahme. Lune bekommt nur den erkannten Text und wertet ihn auf dem Gerät aus. Der Text wird nicht gespeichert, nur die Termine, die du einträgst.</p>
+  <h3>8. Mitteilungen</h3><p>Wenn du Mitteilungen einschaltest, speichert Lune in deinem Konto eine Geräteadresse und plant die Erinnerungen der nächsten 30 Tage (Titel, Zeit, Ort). Zur fälligen Zeit schickt eine Funktion bei Supabase die Mitteilung verschlüsselt über den Mitteilungsdienst deines Geräts (Apple oder Google). Trägst du etwas in einen gemeinsamen Kalender ein, bekommen die anderen Personen darin eine Mitteilung mit Titel und Zeit, sofern sie das nicht ausgeschaltet haben. Gesendete Mitteilungen werden nach 3 Tagen gelöscht. Ausschalten in den Einstellungen; Abmelden schaltet sie auf dem Gerät ab.</p>
+  <h3>9. Löschen</h3><p>Abmelden lässt die Daten auf dem Gerät. Dein Konto löschst du in armoire unter Konto; dabei werden auch deine Kalender und Termine gelöscht. Termine, die du in gemeinsamen Kalendern anderer eingetragen hast, bleiben dort ohne deinen Namen.</p>
   <p class="xs mut" style="margin-top:18px">Kein Rechtsrat. Stand Dezember 2026.</p>`;
 }
 

@@ -10,7 +10,7 @@ const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString
 /* ---------- Zustand ---------- */
 const DEF = {
   v: 1, onb: 0, name: '',
-  set: { land: '', hol: 1, spec: 1, kw: 0, lumi: 1, cyc: 0, arm: 1, al: 15, alAd: -540, def: '', theme: 'auto', hide: {}, view: 'm' },
+  set: { land: '', hol: 1, spec: 1, kw: 0, lumi: 1, cyc: 0, arm: 1, al: 15, alAd: -540, def: '', theme: 'auto', hide: {}, view: 'm', push: 0, pRem: 1, pnew: 1, pOth: 0 },
   cals: {}, // id → {id, name, color, kind, owner, loc}
   mem: {},  // cal id → [{user_id, name, role}]
   ev: {}    // id → {id, cal, d:{t, ad, s, e, loc, note, rr, al}, del, ua, cb, ub}

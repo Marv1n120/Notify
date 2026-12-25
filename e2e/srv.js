@@ -59,6 +59,18 @@ function rpc(b) {
     if (!uid) return ERR('login'); const r = DB.T.kal_invites.find(x => x.code === String(a.p_code).trim().toUpperCase()); if (!r) return ERR('nocode'); if (r.exp < Date.now() || r.uses >= 10) return ERR('expired');
     if (!isMem(uid, r.cal_id)) DB.T.kal_members.push({ cal_id: r.cal_id, user_id: uid, role: 'member', name: a.p_name || '' }); r.uses++; return { data: r.cal_id, error: null };
   }
+  // Mitteilungen (supabase/push.sql, vereinfacht)
+  if (b.name === 'kal_vapid_pub') return { data: DB.vapid || null, error: null };
+  if (!uid && /^kal_(push|alerts|notify)/.test(b.name)) return ERR('login');
+  if (b.name === 'kal_push_sub') { DB.push = (DB.push || []).filter(x => x.endpoint !== a.p_endpoint); DB.push.push({ endpoint: a.p_endpoint, user_id: uid, p256dh: a.p_p256dh, auth: a.p_auth }); return { data: null, error: null }; }
+  if (b.name === 'kal_push_unsub') { DB.push = (DB.push || []).filter(x => !(x.endpoint === a.p_endpoint && x.user_id === uid)); return { data: null, error: null }; }
+  if (b.name === 'kal_alerts_put') { DB.alerts = (DB.alerts || []).filter(x => !(x.user_id === uid && x.kind === 'rem')); for (const x of a.p_items) DB.alerts.push(Object.assign({ user_id: uid, kind: 'rem' }, x)); DB.puts = (DB.puts || 0) + 1; return { data: a.p_items.length, error: null }; }
+  if (b.name === 'kal_push_test') { (DB.alerts = DB.alerts || []).push({ user_id: uid, kind: 'test' }); return { data: null, error: null }; }
+  if (b.name === 'kal_notify') {
+    if (!isMem(uid, a.p_cal)) return ERR('nomember'); let n = 0;
+    for (const m of DB.T.kal_members.filter(m => m.cal_id === a.p_cal && m.user_id !== uid)) { const pr = DB.T.kal_prefs.find(r => r.user_id === m.user_id); if (pr && pr.data && pr.data.set && pr.data.set.pnew === 0) continue; (DB.alerts = DB.alerts || []).push({ user_id: m.user_id, kind: 'new', t: a.p_title, b: a.p_body, u: a.p_url }); n++; }
+    return { data: n, error: null };
+  }
   return ERR('Could not find the function');
 }
 async function serve(ctx, opts = {}) {
