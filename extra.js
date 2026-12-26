@@ -108,12 +108,34 @@ function ckEd(d) {
     <div class="row${ck.length ? '' : ' nb'}"><button class="lk" style="color:var(--red);font-size:15px" data-a="cka">+ Punkt hinzufügen</button></div></div>`;
 }
 function ckRead(d) { const ns = document.querySelectorAll('.cki'); if (!ns.length && !(d.ck || []).length) return; const m = {}; for (const n of ns) m[n.dataset.i] = n.value; d.ck = (d.ck || []).map(x => ({ i: x.i, t: m[x.i] != null ? m[x.i] : x.t })); }
+// Link zum Erledigen eines Checklisten-Punkts: Kino-Tickets, Zug, Tisch, Geschenk, sonst Suche
+function ckUrl(t, d) {
+  const T = String(t || ''), L = T.toLowerCase(), title = String((d && d.t) || ''), loc = String((d && d.loc) || ''), tl = title.toLowerCase();
+  if (!/(kaufen|besorgen|buchen|reservieren|bestellen|vorbestellen|ausleihen|leihen)$/.test(L)) return null;
+  const g = q => 'https://www.google.com/search?q=' + encodeURIComponent(q.replace(/\s+/g, ' ').trim());
+  const where = loc || (title.match(/\b(?:in|im)\s+(\p{Lu}[\p{L}-]+)/u) || [])[1] || '';
+  const film = (title.split(':')[1] || '').replace(/\s+mit\s+.*$/i, '').replace(where ? new RegExp('\\s*\\b' + where.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i') : /$^/, '').trim();
+  if (/(ticket|karte)/.test(L)) {
+    if (/kino|film/.test(tl) || /kino/.test(L)) return g('Kino ' + where + ' ' + film + ' Tickets');
+    if (/zug|bahn/.test(L) || /fahrt|zug|bahn/.test(tl)) return 'https://www.bahn.de/';
+    if (/flug/.test(L + tl)) return 'https://www.google.com/travel/flights?hl=de&q=' + encodeURIComponent('Flug nach ' + (loc || title.replace(/^.*nach\s+/i, '')));
+    return g(title.replace(/\s+mit\s+.*$/i, '') + ' ' + where + ' Tickets');
+  }
+  if (/(zug|bahn)/.test(L)) return 'https://www.bahn.de/';
+  if (/flug/.test(L)) return 'https://www.google.com/travel/flights?hl=de&q=' + encodeURIComponent('Flug nach ' + (loc || title.replace(/^.*nach\s+/i, '')));
+  if (/hotel|unterkunft|zimmer/.test(L)) return g('Hotel ' + (loc || title.replace(/^.*nach\s+/i, '')));
+  if (/tisch/.test(L) || /reservieren$/.test(L)) return g(title.replace(/\s+mit\s+.*$/i, '').replace(/^(essen|abendessen|brunch|frühstück)\s*/i, 'Restaurant ') + ' ' + where + ' reservieren');
+  if (/geschenk/.test(L)) { const who = d && d.bd ? title : (title.match(/geburtstag\s+(?:von\s+)?(\S+)/i) || [])[1] || ''; return g('Geschenkideen' + (who ? ' für ' + who : '')); }
+  return g(T.replace(/\s+(kaufen|besorgen|bestellen|vorbestellen)$/i, ' kaufen').replace(/\s+(buchen|reservieren|ausleihen|leihen)$/i, ' $1') + (/(kaufen|bestellen)$/i.test(T) ? '' : ' ' + where));
+}
+function ckLbl(t) { const L = String(t).toLowerCase(); return /reservieren$/.test(L) ? 'Reservieren' : /(buchen)$/.test(L) ? 'Buchen' : /(ausleihen|leihen)$/.test(L) ? 'Suchen' : 'Kaufen'; }
 function ckView(o) {
   const e = o.ev; if (!e || !(e.d.ck || []).filter(x => x.t).length) return '';
   const k = dk(o.s), dn = ckState(e, k), c = calOf(e);
-  return `<div class="xs mut" style="margin:6px 4px 6px;font-weight:600;letter-spacing:.3px">CHECKLISTE</div><div class="grp">${e.d.ck.filter(x => x.t).map(x => { const on = dn.includes(x.i); return `<div class="row tap" data-a="ckt" data-v="${esc(x.i)}"><span class="ck${on ? ' on' : ''}" style="border-color:${c.color};background:${on ? c.color : 'transparent'}"></span><span class="lb${on ? ' mut' : ''}" style="${on ? 'text-decoration:line-through' : ''}">${esc(x.t)}</span></div>`; }).join('')}</div>`;
+  return `<div class="xs mut" style="margin:6px 4px 6px;font-weight:600;letter-spacing:.3px">CHECKLISTE</div><div class="grp">${e.d.ck.filter(x => x.t).map(x => { const on = dn.includes(x.i); const u = !on && ckUrl(x.t, e.d); return `<div class="row tap" data-a="ckt" data-v="${esc(x.i)}"><span class="ck${on ? ' on' : ''}" style="border-color:${c.color};background:${on ? c.color : 'transparent'}"></span><span class="lb${on ? ' mut' : ''}" style="${on ? 'text-decoration:line-through' : ''}">${esc(x.t)}</span>${u ? `<a class="chip ckl" href="${esc(u)}" target="_blank" rel="noopener" data-a="nop">${ckLbl(x.t)} ›</a>` : ''}</div>`; }).join('')}</div>`;
 }
 Object.assign(H, {
+  nop() {},
   cka() { edRead(); const d = U.ed.d; d.ck = [...(d.ck || []), { i: rid().slice(0, 8), t: '' }]; shKeep(); setTimeout(() => { const n = document.querySelectorAll('.cki'); if (n.length) n[n.length - 1].focus(); }, 30); },
   ckx(i) { edRead(); const d = U.ed.d; d.ck = (d.ck || []).filter(x => x.i !== i); shKeep(); },
   ckt(i) {

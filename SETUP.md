@@ -102,3 +102,28 @@ Meldest du dich bei TimeTree mit Apple oder Google an, hast du dort noch kein Pa
 5. **Übernehmen** tippen. Doppelt tippen schadet nicht: Termine, die schon da sind, kommen nicht doppelt.
 
 Geburtstage werden zu Geburtstagen in Lune. Notizen ohne Termin, Kommentare und Fotos aus TimeTree werden nicht übernommen. TimeTree hat keine offizielle Schnittstelle; Lune meldet sich an wie die TimeTree-Webseite. Wenn TimeTree das ändert, kann die Übernahme irgendwann nicht mehr gehen. Dann sag mir Bescheid.
+
+## Teil H: Widgets für den Home-Bildschirm (Scriptable)
+
+Lune selbst kann als Web-App kein Widget anlegen. Die kostenlose App Scriptable kann es: Sie liest deine Termine mit deinem Konto und zeigt sie an. Termine, die du in Lune einträgst, erscheinen nach dem Abgleich im Widget (iOS aktualisiert Widgets etwa alle 15 bis 30 Minuten selbst).
+
+1. Lade im App Store die kostenlose App **Scriptable** (von Simon Støvring).
+2. Öffne in Safari diese Adresse und warte, bis der Text erscheint:
+   https://raw.githubusercontent.com/Marv1n120/notify/claude/gifted-meitner-u1fqnz/widgets/lune-widget.js
+3. Tippe lange in den Text, dann auf **Alles auswählen** und auf **Kopieren**.
+4. Öffne **Scriptable**. Tippe oben rechts auf **+**.
+5. Tippe in das leere Feld und dann auf **Einsetzen**.
+6. Tippe oben auf den Namen „Untitled Script" und nenne das Skript **Lune**. Tippe auf **Fertig**.
+7. Tippe in der Liste auf **Lune**. Es fragt nach E-Mail und Passwort: dasselbe Konto wie in armoire, Lumi, Lune und Livre. Das Passwort wird nicht gespeichert, nur ein Anmelde-Schlüssel im Schlüsselbund. Hast du schon das andere Widget angemeldet, entfällt dieser Schritt.
+8. Danach kannst du eine Vorschau ansehen. Tippe auf **Fertig**.
+9. Geh auf den Home-Bildschirm. Tippe lange auf eine freie Stelle, dann oben links auf **+** (bzw. **Bearbeiten › Widget hinzufügen**).
+10. Suche **Scriptable**, wähle eine Größe (klein, mittel, groß) und tippe auf **Widget hinzufügen**.
+11. Tippe auf das neue Widget (noch im Bearbeiten-Modus). Bei **Script** wählst du **Lune**.
+12. Bei **Parameter** schreibst du, was es zeigen soll: **heute** (heutige Termine und was danach kommt), **naechster** (der nächste Termin groß), **woche** (diese Woche), **monat** (Monatsblatt mit Punkten an Tagen mit Terminen). Leer lassen ist auch okay (dann zeigt es „heute“).
+13. Tippe daneben. Fertig. Mehrere Widgets mit verschiedenen Parametern gehen auch.
+
+Für den Sperrbildschirm: Sperrbildschirm lange drücken › **Anpassen** › **Sperrbildschirm** › Feld unter der Uhr antippen › **Scriptable** › Widget wählen, dann antippen und wie oben **Lune** wählen.
+
+Abmelden: In Scriptable auf **Lune** tippen › **Abmelden**.
+
+Tippen auf einen Termin oder Tag öffnet Lune genau an diesem Tag.

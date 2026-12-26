@@ -61,6 +61,32 @@ const CASES = [
     const good = got.length === exp.length && exp.every((e, i) => e.every((v, j) => got[i][j] === v));
     ok(good, `„${said}“ → ${JSON.stringify(got)}`);
   }
+  // Aufgaben → Checkliste mit Link
+  const TASKS = [
+    ['Morgen gehe ich ins Kino mit Luca und ich glaub 20:15 Uhr Und ich schaue Dune drei. Ich muss noch ein Ticket kaufen', 'Kino: Dune 3 mit Luca', ['Ticket kaufen'], /google\.com\/search\?q=Kino(%20|\+)+Dune(%20|\+)3(%20|\+)Tickets/],
+    ['Am 11. Februar um 20 Uhr Kino in Lingen, ich muss noch Karten kaufen', 'Kino Lingen', ['Karten kaufen'], /Kino%20Lingen%20%20?Tickets|Kino%20Lingen/],
+    ['Freitag um 19 Uhr Essen mit Lisa, wir müssen noch einen Tisch reservieren', 'Essen mit Lisa', ['Tisch reservieren'], /reservieren/],
+    ['Lisa hat am 3. Mai Geburtstag, nicht vergessen Blumen besorgen', 'Lisa', ['Geschenk kaufen', 'Blumen besorgen'], null],
+    ['am 2.1. fahre ich nach Hamburg und ich muss noch ein Zugticket buchen', 'Fahrt nach Hamburg', ['Zugticket buchen'], /bahn\.de/],
+    ['morgen um 15 Uhr Grillen bei Jonas, ich muss vorher Fleisch kaufen und Bier mitbringen', 'Grillen bei Jonas', ['Fleisch kaufen', 'Bier mitbringen'], /Fleisch(%20|\+)kaufen/],
+  ];
+  for (const [said, t, ck, link] of TASKS) {
+    const got = await p.evaluate(t => spParse(t, { now: new Date(), set: S.set, cals: S.cals, mem: S.mem, def: S.set.def }).map(x => ({ t: x.d.t, ck: (x.d.ck || []).map(c => c.t), u: (x.d.ck || []).map(c => ckUrl(c.t, x.d)) })), said);
+    const g = got[0] || {};
+    ok(got.length === 1 && g.t === t && JSON.stringify(g.ck) === JSON.stringify(ck) && (!link || link.test(g.u[g.ck.length - 1] || g.u[0] || '')), `Aufgabe „${said}“ → ${JSON.stringify(got)}`);
+  }
+  // Termin mit Aufgabe eintragen: Checkliste im Termin, Link öffnet, Abhaken geht weiter
+  await p.evaluate(() => { const it = spParse('Morgen um 20:15 Uhr Kino in Lingen, ich schaue Dune drei, ich muss noch ein Ticket kaufen', { now: new Date(), set: S.set, cals: S.cals, mem: S.mem, def: S.set.def })[0]; window.__ckurl = ckUrl(it.d.ck[0].t, it.d); const id = rid(); S.ev[id] = { id, cal: it.cal, d: it.d, ua: Date.now() }; save(); render(); window.__evid = id; });
+  console.log('   Link:', await p.evaluate(() => window.__ckurl));
+  await p.evaluate(() => { const e = S.ev[window.__evid]; openSh({ t: 'ev', o: occ(pd(e.d.s), addD(pd(e.d.s), 1)).find(o => o.ev && o.ev.id === e.id) }); });
+  await p.waitForSelector('a.ckl');
+  ok(await p.getAttribute('a.ckl', 'target') === '_blank' && (await p.textContent('a.ckl')).includes('Kaufen'), 'Link „Kaufen“ am Punkt');
+  const [pop] = await Promise.all([ctx.waitForEvent('page', { timeout: 3000 }).catch(() => null), p.click('a.ckl')]);
+  ok(pop && /google\.com\/search/.test(await p.getAttribute('a.ckl', 'href')) && !(await p.evaluate(() => Object.keys(S.ev[window.__evid].d.ckd || {}).length)), 'Link öffnet die Suche, ohne abzuhaken'); if (pop) await pop.close();
+  await p.click('[data-a=ckt]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => Object.keys(S.ev[window.__evid].d.ckd || {}).length === 1) && !(await p.locator('a.ckl').count()), 'Abhaken geht, Link verschwindet');
+  await p.screenshot({ path: SHOT + '/voice-ck.png' });
+  await p.evaluate(() => { delete S.ev[window.__evid]; U.sh = null; save(); render(); });
   // Blatt: Mikrofon-Knopf, Sprache, Vorschau, Ändern, Eintragen
   await p.evaluate(() => { window.__say = 'Am 11. Februar um 20 Uhr gehe ich mit Lisa ins Kino in Lingen. Morgen um 9 Uhr Zahnarzt'; });
   await p.click('[data-a=spo]'); await p.waitForSelector('.vmic.on');

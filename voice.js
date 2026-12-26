@@ -126,6 +126,25 @@ function spOne(seg, ctx) {
   R = R.replace(/[,]/g, ' , ').replace(/\s+/g, ' ').trim();
   // Unsicherheit und Füllgeräusche weg: "ich glaub", "glaube ich", "oder so", "ähm"
   R = R.replace(spR('\\b(?:ich\\s+)?(?:glaub|glaube|denke|schätze|meine)(?:\\s+ich)?\\e|\\boder\\s+so\\e|\\b(?:ä+h*m*|ö+h*m*|hm+|so\\s+ungefähr|ungefähr|circa|ca\\.)(?=\\s|$|,)', 'giu'), ' ').replace(/\s+/g, ' ').trim();
+  // Aufgaben: "ich muss noch ein Ticket kaufen", "Tisch reservieren nicht vergessen" → Checkliste
+  r.tasks = [];
+  const TV = 'kaufen|besorgen|buchen|reservieren|bestellen|holen|abholen|mitnehmen|einpacken|packen|bezahlen|überweisen|drucken|ausdrucken|vorbereiten|backen|machen|erledigen|anrufen|absagen|zusagen|organisieren|mitbringen|tanken|waschen|bügeln|putzen|aufräumen|einkaufen|vorbestellen|ausleihen|leihen';
+  const TQ = spR(`\\b(?:und\\s+|aber\\s+)?(?:(?:ich|wir|du)\\s+)?(?:muss|müssen|musst|sollte|sollten|will|wollen|möchte)\\s+(?:(?:ich|wir|du)\\s+)?(?:(?:vorher|davor|noch|unbedingt|auch|dafür|dann|bis\\s+dahin|schon)\\s+)*((?:(?!\\b(?:und|aber)\\s+(?:ich|wir|du)\\b)[\\p{L}\\d\\-\\s])+?)\\s+(${TV})\\e(?:\\s+(?:und|,)\\s+(?:(?:noch|auch)\\s+)?((?:(?!\\b(?:ich|wir)\\b)[\\p{L}\\d\\-\\s])+?)\\s+(${TV})\\e)?|\\b(?:und\\s+)?(?:nicht\\s+vergessen|denk(?:e)?\\s+(?:daran|dran)|daran\\s+denken)\\s*(?:,|:)?\\s*((?:[\\p{L}\\d\\-\\s])+?)\\s+(${TV})\\e|\\b(?:und\\s+)?((?:[\\p{L}\\d\\-\\s])+?)\\s+(${TV})\\s+nicht\\s+vergessen\\e`, 'giu');
+  const tNorm = (obj, verb) => {
+    let w = String(obj || '').trim().split(/\s+/).filter(x => !/^(?:ein|eine|einen|einem|der|die|das|den|dem|des|noch|die|unsere?|unseren|meine?|meinen|dafür|vorher|davor|schon|auch|dann)$/i.test(x));
+    if (!w.length) return '';
+    if (w.length === 1) { w[0] = /^(tisch|karten?|tickets?|zug|flug|hotel|geschenk|blumen|kuchen|wein|essen|taxi)/i.test(w[0]) ? spCap(w[0]) : w[0]; }
+    else w = w.map(x => /^(tisch|karten?|tickets?|zug|zugtickets?|flug|hotel|geschenk|blumen|kuchen|wein|essen|taxi|kinokarten?|konzertkarten?)$/i.test(x) ? spCap(x) : x);
+    const t = w.join(' ') + ' ' + verb.toLowerCase(); return t.charAt(0).toUpperCase() + t.slice(1);
+  };
+  R = R.replace(TQ, (...a) => {
+    const g = a.slice(1, 11);
+    if (g[0]) { r.tasks.push(tNorm(g[0], g[1])); if (g[2]) r.tasks.push(tNorm(g[2], g[3])); }
+    else if (g[4]) r.tasks.push(tNorm(g[4], g[5]));
+    else if (g[6]) r.tasks.push(tNorm(g[6], g[7]));
+    return ' ';
+  }).replace(/\s+/g, ' ').trim();
+  r.tasks = [...new Set(r.tasks.filter(Boolean))].slice(0, 8);
   // Film/Serie: "und ich schaue Dune drei", "wir gucken uns Oppenheimer an"
   let media = '';
   m = spR('\\b(?:und\\s+)?(?:(?:ich|wir)\\s+)?(?:schaue?n?|schau|gucke?n?|guck|sehen?)\\s+(?:(?:ich|wir)\\s+)?(?:(?:mir|uns)\\s+)?(mit\\s+\\p{Lu}\\p{L}+(?:\\s+und\\s+\\p{Lu}\\p{L}+)?\\s+)?(?:(?:den|einen)\\s+film\\s+|(?:die\\s+)?(?:serie|folge)\\s+|den\\s+|die\\s+|das\\s+)?(\\p{L}[\\p{L}\\d\\-:\\s]*?)(?:\\s+an)?(?=\\s*,|\\s+(?:und|um|am|mit|in|im|ab|bei|beim|zuhause|zu)\\e|\\s*$)', 'iu').exec(R);
@@ -182,14 +201,16 @@ function spParse(text, ctx = {}) {
   // Stück nur mit Datum/Uhrzeit gehört zum Termin davor, wenn der noch keins hat ("Essen mit Lisa, am 5.1. um 19 Uhr")
   for (const seg of spSplit(text)) {
     const r = spOne(seg, c2), p = raw[raw.length - 1];
-    if (!r.t && p && !p.date && p.h == null && (r.date || r.h != null)) raw[raw.length - 1] = spOne(p.said + ' ' + seg, c2); else raw.push(r);
+    if (!r.t && p && !p.date && p.h == null && (r.date || r.h != null)) raw[raw.length - 1] = spOne(p.said + ' ' + seg, c2);
+    else if (!r.t && r.tasks.length && p && !r.date && r.h == null) p.tasks = [...new Set(p.tasks.concat(r.tasks))];
+    else raw.push(r);
   }
   const out = []; let last = null;
   for (const r of raw) {
     const hasDate = !!r.date;
     if (!hasDate && last && (r.h != null || r.t)) r.date = last;
-    if (!r.t && !hasDate && r.h == null) continue; // nur Füllwörter
-    if (!r.t) r.t = 'Termin';
+    if (!r.t && !hasDate && r.h == null && !r.tasks.length) continue; // nur Füllwörter
+    if (!r.t) r.t = r.tasks.length && !hasDate && r.h == null ? r.tasks[0] : 'Termin';
     r.noDate = !r.date; if (!r.date) r.date = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     last = r.date;
     out.push(spDraft(r, ctx));
@@ -212,6 +233,7 @@ function spDraft(r, ctx) {
   }
   if (d.rr && d.rr.f === 'w' && !d.rr.wd.length) d.rr.wd = [wdi(pd(d.s))];
   spBday(d, r, ctx);
+  if (r.tasks && r.tasks.length) { const have = new Set((d.ck || []).map(x => x.t.toLowerCase())); d.ck = (d.ck || []).concat(r.tasks.filter(t => !have.has(t.toLowerCase())).map(t => ({ i: Math.random().toString(36).slice(2, 10), t }))); }
   return { d, cal: spCal(r, ctx), noDate: r.noDate, noTime: !d.ad ? 0 : (r.h == null && !r.ad && !r.end ? 1 : 0), said: r.said, who: r.who };
 }
 // Geburtstag: "Lisa hat am 3. Mai Geburtstag", "Geburtstag von Tom …", "Ben wird am 4. Juli 30" → jährlich, mit Checkliste
@@ -302,7 +324,7 @@ function spList() {
   const rows = its.map((it, i) => {
     const c = S.cals[it.cal] || ownCal(), d = it.d;
     const warn = it.noDate ? 'Kein Datum gehört, steht auf heute. Zum Ändern antippen.' : it.noTime ? 'Keine Uhrzeit gehört, ganztägig.' : '';
-    return `<div class="vc"><span class="cb" style="background:${c.color}"></span><div class="tx tap" data-a="sped" data-v="${i}"><b>${esc(d.bd ? 'Geburtstag ' + d.t + (d.bd.y ? ' (' + (pd(d.s).getFullYear() - d.bd.y) + ')' : '') : d.t)}</b><span>${esc(spWhen(d))}</span>${d.loc ? `<span>${esc(d.loc)}</span>` : ''}${warn ? `<span class="wn">${esc(warn)}</span>` : ''}
+    return `<div class="vc"><span class="cb" style="background:${c.color}"></span><div class="tx tap" data-a="sped" data-v="${i}"><b>${esc(d.bd ? 'Geburtstag ' + d.t + (d.bd.y ? ' (' + (pd(d.s).getFullYear() - d.bd.y) + ')' : '') : d.t)}</b><span>${esc(spWhen(d))}</span>${d.loc ? `<span>${esc(d.loc)}</span>` : ''}${(d.ck || []).length ? `<span>Zu erledigen: ${esc(d.ck.map(x => x.t).join(', '))}</span>` : ''}${warn ? `<span class="wn">${esc(warn)}</span>` : ''}
       <span class="vcal">${Object.keys(S.cals).length > 1 ? `<button class="chip" data-a="spcal" data-v="${i}"><span class="dot" style="background:${c.color};width:10px;height:10px"></span>${esc(c.name)}</button>` : ''}<button class="chip" data-a="sped" data-v="${i}">Ändern</button></span></div>
       <button class="ib" data-a="spdel" data-v="${i}" aria-label="Entfernen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
   }).join('');
