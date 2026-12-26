@@ -124,12 +124,21 @@ function spOne(seg, ctx) {
   cutA.sort((a, b) => a[0] - b[0]);
   let R = '', p = 0; for (const [a, b] of cutA) { if (a > p) R += O.slice(p, a); R += ' '; p = Math.max(p, b); } R += O.slice(p);
   R = R.replace(/[,]/g, ' , ').replace(/\s+/g, ' ').trim();
+  // Unsicherheit und Füllgeräusche weg: "ich glaub", "glaube ich", "oder so", "ähm"
+  R = R.replace(spR('\\b(?:ich\\s+)?(?:glaub|glaube|denke|schätze|meine)(?:\\s+ich)?\\e|\\boder\\s+so\\e|\\b(?:ä+h*m*|ö+h*m*|hm+|so\\s+ungefähr|ungefähr|circa|ca\\.)(?=\\s|$|,)', 'giu'), ' ').replace(/\s+/g, ' ').trim();
+  // Film/Serie: "und ich schaue Dune drei", "wir gucken uns Oppenheimer an"
+  let media = '';
+  m = spR('\\b(?:und\\s+)?(?:(?:ich|wir)\\s+)?(?:schaue?n?|schau|gucke?n?|guck|sehen?)\\s+(?:(?:ich|wir)\\s+)?(?:(?:mir|uns)\\s+)?(mit\\s+\\p{Lu}\\p{L}+(?:\\s+und\\s+\\p{Lu}\\p{L}+)?\\s+)?(?:(?:den|einen)\\s+film\\s+|(?:die\\s+)?(?:serie|folge)\\s+|den\\s+|die\\s+|das\\s+)?(\\p{L}[\\p{L}\\d\\-:\\s]*?)(?:\\s+an)?(?=\\s*,|\\s+(?:und|um|am|mit|in|im|ab|bei|beim|zuhause|zu)\\e|\\s*$)', 'iu').exec(R);
+  if (m && !/^(?:mich|dich|uns|euch|ihn|sie|es|nach)$/i.test(m[2].split(' ')[0])) {
+    media = m[2].trim().split(/\s+/).map(x => SPNUM[x.toLowerCase()] && SPNUM[x.toLowerCase()] < 13 && !/^eine?[nmr]?$/i.test(x) ? String(SPNUM[x.toLowerCase()]) : spCap(x)).join(' ');
+    R = (R.slice(0, m.index) + ' ' + (m[1] || '') + ' ' + R.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim();
+  }
   // mit Person(en)
   m = spR('\\b[Mm]it\\s+(.+?)(?=\\s+(?:um|am|ab|von|bis|in|im|ins|zum|zur|nach|beim|bei|und dann|gehe|gehen|fahre|fahren|treffe|essen|ins)\\e|\\s*,\\s*(?=\\p{Ll})|\\s+(?!und\\e|von\\e)(?=[a-zäöüß])|\\s*,?\\s*$)', 'u').exec(R);
   if (m && SPVEH.test(m[1])) { const v = SPVEH.exec(m[1]); R = (R.slice(0, m.index) + ' ' + R.slice(m.index + 4 + v[0].length)).trim(); m = null; }
   if (m) {
     let w = m[1].replace(spR('^(?:meine[mnrs]?|unsere[mnrs]?|der|dem|den|die|einem|einer)\\s+', 'iu'), '').replace(spR('\\s+(?:zusammen|gemeinsam|hin)$', 'iu'), '').trim();
-    w = w.replace(/\s*,\s*/g, ', ').replace(/,\s*$/, '');
+    w = w.replace(spR('\\s+und\\s+(?:ich|wir|du|er|sie|dann|danach|so|ungefähr|glaube?|denke)\\e.*$', 'iu'), '').replace(/\s*,\s*/g, ', ').replace(/,\s*$/, '').replace(/\s+(?:und|oder)$/i, '');
     if (w) { r.who = w.split(/\s+/).map(x => /^(und|von)$/i.test(x) ? x.toLowerCase() : spCap(x)).join(' '); R = (R.slice(0, m.index) + ' ' + R.slice(m.index + m[0].length)).trim(); }
   }
   // Stadt: "in Lingen"; Reise: "nach Hamburg"
@@ -152,7 +161,9 @@ function spOne(seg, ctx) {
   if (!act.length && bei && !/^beim$/i.test(bei[0].split(' ')[0])) act = ['Bei', spCap(bei[1])];
   act = act.map(w => SPVERB[w.toLowerCase()] && act.length === 1 ? SPVERB[w.toLowerCase()] : w);
   if (bei && act.length > 1) { const i = act.findIndex(w => w.toLowerCase() === bei[1].toLowerCase()); if (i > 0 && act[i - 1].toLowerCase() !== 'bei') act.splice(i, 0, 'bei'); }
-  let title = act.map((w, i) => i && SPSMALL.has(w.toLowerCase()) ? w.toLowerCase() : spCap(w)).join(' ');
+  let title = act.map((w, i) => i && SPSMALL.has(w.toLowerCase()) ? w.toLowerCase() : i && /\p{Ll}/u.test(w[0]) && act.slice(0, i).some(x => /^\p{Lu}/u.test(x)) ? w : spCap(w)).join(' ');
+  if (media && bei && act.length === 1 && act[0].toLowerCase() === bei[1].toLowerCase()) title = media + ' bei ' + spCap(bei[1]);
+  else if (media) title = title ? title + ': ' + media : media;
   if (trip) title = (title && !/^(fahrt|reise|flug|urlaub)/i.test(title) ? title + ' ' : (title || (fly ? 'Flug' : 'Fahrt')) + ' ') + 'nach ' + trip;
   if (city) title = title ? title + ' ' + city : city;
   if (r.who) title = (title || 'Treffen') + ' mit ' + r.who;
