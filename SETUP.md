@@ -77,4 +77,28 @@ Schulferien, Geburtstage, Checklisten, Wetter und Fahrzeit gehen sofort. Für Ko
 Lune liest Kalenderdateien (.ics). Einstellungen › **Termine importieren (.ics)** › Datei wählen. Termine, die schon da sind, werden nicht doppelt eingetragen.
 - **Apple Kalender** (iPhone): Teilen eines Kalenders als Datei geht am iPhone nicht direkt. Am einfachsten über iCloud.com am Computer oder ein Abo-Link.
 - **Google Kalender**: calendar.google.com › Einstellungen › Importieren & Exportieren › Exportieren, die ZIP enthält .ics-Dateien.
-- **TimeTree**: TimeTree hat keine offizielle Export-Funktion und keine Schnittstelle mehr. Wenn TimeTree mit dem iPhone-Kalender verbunden ist, kann man von dort weiter; sonst bleibt nur Abtippen bzw. Termine per Sprache.
+- **TimeTree**: geht direkt, siehe Teil G.
+
+## Teil G: Termine aus TimeTree übernehmen (einmalig)
+Lune holt alle Termine aus deinem TimeTree-Konto auf einmal. Dafür braucht Supabase eine zweite kleine Funktion.
+
+**1. Die Funktion anlegen**
+1. Öffne im Repository die Datei `supabase/functions/timetree/index.ts` und tippe auf das Symbol mit den zwei Kästchen ("Copy raw file").
+2. In Supabase links auf **Edge Functions** tippen.
+3. **Deploy a new function** antippen, dann **Via Editor**.
+4. Im Editor alles löschen, was schon dasteht, und den kopierten Text einsetzen.
+5. Als Namen genau `timetree` eintragen (klein geschrieben).
+6. Auf **Deploy function** tippen und warten, bis sie fertig ist.
+7. Diesmal **Verify JWT eingeschaltet lassen** (anders als bei `push`). So kann nur jemand, der in Lune angemeldet ist, die Funktion benutzen.
+
+**2. In TimeTree ein Passwort haben**
+Meldest du dich bei TimeTree mit Apple oder Google an, hast du dort noch kein Passwort. Dann in der TimeTree-App: Einstellungen › Konto › E-Mail-Adresse und Passwort festlegen.
+
+**3. In Lune übernehmen**
+1. Lune öffnen und angemeldet sein.
+2. Zahnrad › ganz unten **Aus TimeTree übernehmen**.
+3. E-Mail und Passwort von TimeTree eingeben und **Termine holen** tippen. Das Passwort wird nicht gespeichert.
+4. Für jeden TimeTree-Kalender wählen, in welchen Lune-Kalender die Termine kommen (oder „Nicht übernehmen“). Den gemeinsamen Kalender mit deiner Freundin vorher in Lune anlegen und sie einladen, dann dort hinein.
+5. **Übernehmen** tippen. Doppelt tippen schadet nicht: Termine, die schon da sind, kommen nicht doppelt.
+
+Geburtstage werden zu Geburtstagen in Lune. Notizen ohne Termin, Kommentare und Fotos aus TimeTree werden nicht übernommen. TimeTree hat keine offizielle Schnittstelle; Lune meldet sich an wie die TimeTree-Webseite. Wenn TimeTree das ändert, kann die Übernahme irgendwann nicht mehr gehen. Dann sag mir Bescheid.

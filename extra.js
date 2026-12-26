@@ -451,7 +451,7 @@ function icsParse(txt) {
     if (inAl) { if (n === 'TRIGGER' && e.al == null) { const m = /^(-)?P(?:(\d+)D)?T?(?:(\d+)H)?(?:(\d+)M)?/.exec(v); if (m) e.al = ((+m[2] || 0) * 1440 + (+m[3] || 0) * 60 + (+m[4] || 0)) * (m[1] ? 1 : -1); } continue; }
     if (n === 'UID') e.uid = v; else if (n === 'SUMMARY') e.t = un(v); else if (n === 'LOCATION') e.loc = un(v); else if (n === 'DESCRIPTION') e.note = un(v);
     else if (n === 'STATUS') e.st = v; else if (n === 'DTSTART') e.s = tm(v, p); else if (n === 'DTEND') e.e = tm(v, p);
-    else if (n === 'DURATION') e.dur = v; else if (n === 'RRULE') e.rr = v; else if (n === 'EXDATE') for (const x of v.split(',')) { const t = tm(x, p); if (t) e.ex.push(t.slice(0, 10)); }
+    else if (n === 'DURATION') e.dur = v; else if (n === 'X-LUNE-BD') e.bd = 1; else if (n === 'RRULE') e.rr = v; else if (n === 'EXDATE') for (const x of v.split(',')) { const t = tm(x, p); if (t) e.ex.push(t.slice(0, 10)); }
   }
   return out.map(x => {
     const ad = x.s.length === 10, d = { t: (x.t || '').slice(0, 120) || 'Termin', ad, s: x.s, e: '', loc: (x.loc || '').slice(0, 160), note: (x.note || '').slice(0, 4000) };
@@ -462,6 +462,7 @@ function icsParse(txt) {
       if (f && !R.COUNT && !(R.BYDAY && f === 'm')) d.rr = { f, i: +R.INTERVAL || 1, wd: f === 'w' && R.BYDAY ? R.BYDAY.split(',').map(w => ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'].indexOf(w.slice(-2))).filter(w => w >= 0) : f === 'w' ? [wdi(pd(x.s))] : [], u: R.UNTIL ? `${R.UNTIL.slice(0, 4)}-${R.UNTIL.slice(4, 6)}-${R.UNTIL.slice(6, 8)}` : '' };
       else if (f && R.COUNT) { const n = +R.COUNT, i = +R.INTERVAL || 1, st = pd(x.s.slice(0, 10)); let u = new Date(st); if (f === 'd') u = addD(st, (n - 1) * i); else if (f === 'w' && !R.BYDAY) u = addD(st, (n - 1) * i * 7); else if (f === 'm' && !R.BYDAY) u.setMonth(u.getMonth() + (n - 1) * i); else if (f === 'y') u.setFullYear(u.getFullYear() + (n - 1) * i); else u = null; if (u) d.rr = { f, i, wd: f === 'w' ? [wdi(st)] : [], u: dk(u) }; }
       if (d.rr && x.ex.length) d.ex = x.ex; }
+    if (x.bd) { d.bd = {}; d.ad = true; d.s = x.s.slice(0, 10); d.e = d.s; d.rr = { f: 'y', i: 1, wd: [], u: '' }; d.al = -540; d.t = d.t.replace(/^(geburtstag( von)?|birthday)\s*:?\s*/i, '').replace(/(['’]s|s)?\s+(geburtstag|birthday)$/i, '') || d.t; }
     return { uid: x.uid || '', d };
   });
 }
@@ -470,14 +471,68 @@ async function icsImport(file) {
   if (file.size > 5e6) { toast('Die Datei ist zu groß (höchstens 5 MB).'); return; }
   let list; try { list = icsParse(await file.text()); } catch (e) { list = []; }
   if (!list.length) { toast('In der Datei wurden keine Termine gefunden.'); return; }
-  const cal = (S.cals[U.sh && U.sh.id] && U.sh.id) || S.set.def || ownCal().id, seen = new Set(Object.values(S.ev).filter(e => !e.del && e.d && e.d.imp).map(e => e.d.imp));
+  const cal = (S.cals[U.sh && U.sh.id] && U.sh.id) || S.set.def || ownCal().id, r = icsAdd(list, cal);
+  U.sh = null; render();
+  toast(r.n ? `${r.n} Termine übernommen` : 'Alle Termine waren schon da', (r.skip ? r.skip + ' schon vorhanden. ' : '') + 'Kalender: ' + ((S.cals[cal] || {}).name || ''), (S.cals[cal] || {}).color);
+}
+// Termine aus icsParse in einen Kalender legen, doppelte (gleiche UID) überspringen
+function icsAdd(list, cal) {
+  const seen = new Set(Object.values(S.ev).filter(e => !e.del && e.d && e.d.imp).map(e => e.d.imp));
   let n = 0, skip = 0;
   for (const it of list) {
     const key = it.uid || it.d.t + '|' + it.d.s;
     if (seen.has(key)) { skip++; continue; } seen.add(key);
     evSave({ id: rid(), cal, d: Object.assign(it.d, { ex: it.d.ex || [], imp: key.slice(0, 200) }), del: 0 }); n++;
   }
-  U.sh = null; render();
-  toast(n ? `${n} Termine übernommen` : 'Alle Termine waren schon da', (skip ? skip + ' schon vorhanden. ' : '') + 'Kalender: ' + ((S.cals[cal] || {}).name || ''), (S.cals[cal] || {}).color);
+  return { n, skip };
 }
+
+// ---- Aus TimeTree übernehmen (Funktion "timetree" in Supabase, Passwort wird nicht gespeichert) ----
+const TTERR = { auth: 'E-Mail oder Passwort von TimeTree stimmt nicht. Wenn du dich bei TimeTree mit Apple oder Google anmeldest, lege dort zuerst ein Passwort fest (TimeTree › Einstellungen › Konto).', rate: 'TimeTree hat zu viele Versuche gezählt. Bitte versuche es in ein paar Minuten nochmal.', login: 'TimeTree hat die Anmeldung nicht angenommen. Bitte später nochmal versuchen.', read: 'Die Termine ließen sich nicht lesen. Vielleicht hat TimeTree etwas geändert. Bitte später nochmal versuchen.', bad: 'Bitte E-Mail und Passwort eingeben.', nofn: 'Die Übernahme ist noch nicht eingerichtet: In Supabase fehlt die Funktion „timetree“ (SETUP.md, Teil G).', net: 'Keine Verbindung. Bitte prüfe dein Internet.' };
+SH.tt = s => {
+  let body;
+  if (!CL.uid) body = `<p class="sm" style="margin:0 4px 12px">Melde dich dafür zuerst in Lune an. Es ist dasselbe Konto wie in armoire und Lumi.</p>${acctCard()}`;
+  else if (!s.cals) body = `<p class="sm" style="margin:0 4px 10px">Gib deine Anmeldung von TimeTree ein. Lune holt damit einmal alle deine Termine. Das Passwort wird nicht gespeichert.</p>
+    <div class="grp"><div class="row"><input id="tte" type="email" placeholder="E-Mail bei TimeTree" autocomplete="off" autocapitalize="none" value="${esc(s.em || '')}"></div><div class="row"><input id="ttp" type="password" placeholder="Passwort bei TimeTree" autocomplete="off"></div></div>
+    ${s.err ? `<div class="err">${esc(s.err)}</div>` : ''}<button class="btn" data-a="ttgo" ${s.busy ? 'disabled' : ''}>${s.busy ? 'Termine werden geholt …' : 'Termine holen'}</button>
+    <p class="hint" style="margin:10px 4px 0">TimeTree hat keinen offiziellen Export. Lune meldet sich deshalb wie die TimeTree-Webseite an. Das kann aufhören zu funktionieren, wenn TimeTree etwas ändert. Geburtstage werden zu Geburtstagen in Lune, Notizen ohne Datum bleiben weg.</p>`;
+  else {
+    const cs = Object.values(S.cals);
+    body = s.cals.length ? `<p class="sm" style="margin:0 4px 10px">Wähle, wohin die Termine kommen. Für einen gemeinsamen Kalender lege ihn vorher in Lune an.</p>
+      ${s.cals.map((c, i) => `<div class="grp"><div class="row"><span class="lb">${esc(c.name)}<div class="xs mut">${c.n} Termine</div></span><select data-tti="${i}"><option value="">Nicht übernehmen</option>${cs.map(k => `<option value="${esc(k.id)}" ${c.to === k.id ? 'selected' : ''}>${esc(k.name)}</option>`).join('')}</select></div></div>`).join('')}
+      <button class="btn" data-a="ttok">Übernehmen</button>` : `<p class="sm" style="margin:0 4px 10px">In deinem TimeTree-Konto wurden keine Kalender gefunden.</p>`;
+  }
+  return ['sh full', shHead('Aus TimeTree', '', closeL('Abbrechen')) + body];
+};
+async function ttFetch(email, password) {
+  const ses = sb && (await sb.auth.getSession()).data.session;
+  if (!ses) return { err: 'Bitte melde dich zuerst in Lune an.' };
+  let r;
+  try { r = await fetch(CFG.supabaseUrl + '/functions/v1/timetree', { method: 'POST', headers: { apikey: CFG.supabaseKey || '', Authorization: 'Bearer ' + ses.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) }); }
+  catch (e) { return { err: TTERR.net }; }
+  if (r.status === 404) return { err: TTERR.nofn };
+  let j = {}; try { j = await r.json(); } catch (e) {}
+  if (!r.ok || j.err) return { err: TTERR[j.err] || TTERR.login };
+  return { cals: (j.cals || []).map(c => ({ name: c.name, n: c.n, list: icsParse(c.ics || '') })) };
+}
+Object.assign(H, {
+  ttopen() { openSh({ t: 'tt', back: U.sh }); },
+  async ttgo() {
+    const em = ($('#tte').value || '').trim(), pw = $('#ttp').value || '';
+    if (!em || !pw) { U.sh.err = TTERR.bad; shKeep(); return; }
+    U.sh.em = em; U.sh.busy = 1; U.sh.err = ''; shKeep();
+    const r = await ttFetch(em, pw); if (!U.sh || U.sh.t !== 'tt') return;
+    U.sh.busy = 0;
+    if (r.err) U.sh.err = r.err;
+    else { const def = S.set.def || ownCal().id; r.cals.forEach((c, i) => { const same = Object.values(S.cals).find(k => k.name.toLowerCase() === c.name.toLowerCase()); c.to = same ? same.id : def; c.n = c.list.length; }); U.sh.cals = r.cals; }
+    shKeep();
+  },
+  ttok() {
+    let n = 0, skip = 0;
+    for (const c of U.sh.cals) if (c.to && S.cals[c.to]) { const r = icsAdd(c.list, c.to); n += r.n; skip += r.skip; }
+    U.sh = null; render();
+    toast(n ? `${n} Termine aus TimeTree übernommen` : 'Nichts übernommen', skip ? skip + ' waren schon da.' : '');
+  },
+});
+document.addEventListener('change', e => { const i = e.target.dataset && e.target.dataset.tti; if (i != null && U.sh && U.sh.cals && U.sh.cals[+i]) U.sh.cals[+i].to = e.target.value; });
 document.addEventListener('change', e => { if (e.target.id === 'icsin') { const f = e.target.files[0]; e.target.value = ''; icsImport(f); } });

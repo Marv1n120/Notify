@@ -88,6 +88,7 @@ async function serve(ctx, opts = {}) {
     if (p === 'signup') { if (DB.users[b.email]) return j({ error: { message: 'User already registered' } }); DB.users[b.email] = { pw: b.password, id: 'u-' + Object.keys(DB.users).length }; return j({}); }
     if (p === 'login') { const u = DB.users[b.email]; if (!u || u.pw !== b.password) return j({ error: { message: 'Invalid login credentials' } }); return j({ session: { user: { id: u.id, email: b.email } } }); }
     if (p === 'pw') return j({ error: null });
+    if (p.startsWith('functions/v1/timetree')) { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '' }); if (!DB.tt) return r.fulfill({ status: 404, body: '' }); const h = r.request().headers(); DB.ttAuth = h.authorization || ''; return j(await DB.tt(JSON.parse(r.request().postData() || '{}'))); }
     if (p.startsWith('functions/v1/push')) { if (r.request().method() === 'OPTIONS') return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }, body: '' }); DB.newsCalls = (DB.newsCalls || 0) + 1; if (DB.noNews) return r.fulfill({ status: 404, body: '' }); return j(EXT_FIX.news(new URL(r.request().url()).searchParams.get('news'))); }
     if (p === 'db') return j(db(b));
     if (p === 'rpc') return j(rpc(b));

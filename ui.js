@@ -260,6 +260,7 @@ const SH = {
       <div class="grp"><div class="chips">${[['auto', 'Automatisch'], ['light', 'Hell'], ['dark', 'Dunkel']].map(([k, n]) => `<button class="chip${st.theme === k ? ' on' : ''}" data-a="thm" data-v="${k}">${n}</button>`).join('')}</div></div>
       ${puCard()}
       ${acctCard()}
+      <button class="btn2" data-a="ttopen">Aus TimeTree übernehmen</button>
       <label class="btn2" style="display:block;text-align:center;margin-bottom:10px">Termine importieren (.ics)<input type="file" id="icsin" accept=".ics,text/calendar" hidden></label>
       <button class="btn2" data-a="ics">Termine exportieren (.ics)</button>
       <p class="hint" style="margin:-4px 4px 14px">Für Apple Kalender oder als Sicherung.</p>
@@ -408,7 +409,8 @@ function legalHtml() {
   <h3>9. Schulferien, Orte, Wetter, Fahrzeit</h3><p>Für die Schulferien fragt Lune bei OpenHolidays (openholidaysapi.org) die gewählten Bundesländer ab. Für Wetter und Fahrzeit wird der Ort eines Termins und dein Zuhause bei OpenStreetMap Nominatim bzw. Open-Meteo in Koordinaten umgewandelt, das Wetter bei Open-Meteo und die Fahrzeit bei routing.openstreetmap.de (OSRM) abgefragt. Dabei werden nur Orte bzw. Koordinaten gesendet, keine Titel oder Namen. Den Standort deines Geräts nutzt Lune nur, wenn du den Losfahr-Hinweis mit „Wo ich gerade bin“ einschaltest, und nur, solange Lune geöffnet ist; die Koordinaten (gerundet) bleiben auf dem Gerät und gehen nur an den Routendienst.</p>
   <h3>10. Kommentare und Fotos</h3><p>Kommentare und Fotos an Terminen in gemeinsamen Kalendern werden in deinem Konto bei Supabase gespeichert und sind für alle Personen des Kalenders sichtbar. Fotos werden vorher auf dem Gerät verkleinert. Eigene Kommentare kannst du jederzeit löschen; wird der Kalender gelöscht, verschwinden auch sie.</p>
   <h3>11. Nachrichten</h3><p>Die Nachrichten ruft die Lune-Funktion bei Supabase von den gewählten Quellen (RSS-Feeds, z. B. tagesschau.de) ab und gibt Titel, Kurztext und Link weiter. Dabei wird nichts über dich an die Nachrichtenseiten gesendet. Erst wenn du eine Meldung antippst, öffnet sich die Seite des Anbieters mit dessen eigenen Datenschutzregeln.</p>
-  <h3>12. Löschen</h3><p>Abmelden lässt die Daten auf dem Gerät. Dein Konto löschst du in armoire unter Konto; dabei werden auch deine Kalender und Termine gelöscht. Termine, die du in gemeinsamen Kalendern anderer eingetragen hast, bleiben dort ohne deinen Namen.</p>
+  <h3>12. Übernahme aus TimeTree</h3><p>Wenn du „Aus TimeTree übernehmen“ nutzt, gehen deine E-Mail und dein Passwort von TimeTree einmal über die Lune-Funktion bei Supabase an TimeTree (timetreeapp.com). Lune holt damit deine Kalender und Termine und meldet sich danach wieder ab. Das Passwort wird nicht gespeichert und nicht protokolliert. Die Termine landen danach wie selbst eingetragene in deinen Kalendern.</p>
+  <h3>13. Löschen</h3><p>Abmelden lässt die Daten auf dem Gerät. Dein Konto löschst du in armoire unter Konto; dabei werden auch deine Kalender und Termine gelöscht. Termine, die du in gemeinsamen Kalendern anderer eingetragen hast, bleiben dort ohne deinen Namen.</p>
   <p class="xs mut" style="margin-top:18px">Kein Rechtsrat. Stand Dezember 2026.</p>`;
 }
 
@@ -601,6 +603,7 @@ document.addEventListener('keydown', ev => {
   const id = ev.target.id;
   if (id === 'et' || id === 'el') { ev.preventDefault(); H.esave(); }
   else if (id === 'jc') { ev.preventDefault(); H.joingo(); }
+  else if (id === 'ttp' || id === 'tte') { ev.preventDefault(); H.ttgo(); }
   else if (id === 'cn') ev.target.blur();
   else if (id === 'em' || id === 'pw') { ev.preventDefault(); H[CL.mode === 'new' ? 'signup' : 'login'](); }
 });
