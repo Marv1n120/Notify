@@ -10,7 +10,7 @@ const rid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString
 /* ---------- Zustand ---------- */
 const DEF = {
   v: 1, onb: 0, name: '',
-  set: { land: '', hol: 1, spec: 1, kw: 0, lumi: 1, cyc: 0, arm: 1, al: 15, alAd: -540, def: '', theme: 'auto', hide: {}, view: 'm', push: 0, pRem: 1, pnew: 1, pOth: 0, ferOn: 1, fer: null, pcol: '', byp: {}, home: null, wx: 1, goMode: 'car', pAm: 1, amT: '07:30', pGo: 0, goSrc: 'gps', goBuf: 10, news: ['ts'], pNw: 1 },
+  set: { land: '', hol: 1, spec: 1, kw: 0, lumi: 1, lsk: 1, cyc: 0, arm: 1, al: 15, alAd: -540, def: '', theme: 'auto', hide: {}, view: 'm', push: 0, pRem: 1, pnew: 1, pOth: 0, ferOn: 1, fer: null, pcol: '', byp: {}, home: null, wx: 1, goMode: 'car', pAm: 1, amT: '07:30', pGo: 0, goSrc: 'gps', goBuf: 10, news: ['ts'], pNw: 1 },
   cals: {}, // id → {id, name, color, kind, owner, loc}
   mem: {},  // cal id → [{user_id, name, role}]
   ev: {}    // id → {id, cal, d:{t, ad, s, e, loc, note, rr, al}, del, ua, cb, ub}
@@ -170,7 +170,7 @@ function rrText(rr) {
 
 /* ---------- Einträge aus Lumi und armoire (gerätelokal zwischengespeichert) ---------- */
 let EXT = (() => { try { return JSON.parse(localStorage.getItem('lune-ext') || 'null') || {}; } catch (e) { return {}; } })();
-const XCOL = { lumi: '#4E7356', cyc: '#C9705A', arm: '#9A6B4F', hol: '#E5484D' };
+const XCOL = { lsk: '#B07A5A', lumi: '#4E7356', cyc: '#C9705A', arm: '#9A6B4F', hol: '#E5484D' };
 const CYN = { m: 'Periode', pm: 'Periode (erwartet)', pre: 'Periode kommt bald' };
 function extOcc(from, to) {
   const out = [];
@@ -179,6 +179,13 @@ function extOcc(from, to) {
     const d = pd(k); if (d < from || d >= to || !o || !o.t) continue;
     const n = o.t === 'kraft' ? 'Training' + (o.n ? ': ' + o.n : '') : (o.n || 'Cardio');
     out.push({ x: 'lumi', id: 'lumi@' + k, t: n, ad: 1, s: d, e: addD(d, 1), col: XCOL.lumi, done: !!o.done, src: 'Lumi' });
+  }
+  // Skincare-Updates aus Lumi: Termin mit Uhrzeit, 10 Minuten
+  const sk = EXT.lumi && EXT.lumi.sk;
+  if (Array.isArray(sk) && S.set.lsk !== 0) for (const o of sk) {
+    if (!o || !/^\d{4}-\d{2}-\d{2}$/.test(o.at || '')) continue;
+    const tm = /^\d{2}:\d{2}$/.test(o.t || '') ? o.t : '20:00', s = pdt(o.at + 'T' + tm); if (s < from || s >= to) continue;
+    out.push({ x: 'lsk', id: 'lsk@' + o.at, t: 'Skincare Routine Update', ad: 0, s, e: new Date(+s + 10 * 6e4), col: XCOL.lsk, src: 'Lumi' });
   }
   const t = EXT.trip;
   if (t && S.set.arm && t.from && t.to) {
@@ -202,7 +209,7 @@ function occ(from, to) {
     const c = calOf(e), dur = evEnd(e.d) - pdt(e.d.s);
     for (const st of occOf(e, from, to)) out.push({ id: e.id, key: e.id + '@' + dk(st), ev: e, t: evTitle(e, st), ad: !!e.d.ad, s: st, en: new Date(+st + dur), col: evCol(e, c), loc: e.d.loc || '' });
   }
-  for (const o of extOcc(from, to)) out.push({ id: o.id, key: o.id, ev: null, t: o.t, ad: 1, s: o.s, en: o.e, col: o.col, x: o.x, done: o.done, src: o.src, soft: o.soft });
+  for (const o of extOcc(from, to)) out.push({ id: o.id, key: o.id, ev: null, t: o.t, ad: o.ad === 0 ? 0 : 1, s: o.s, en: o.e, col: o.col, x: o.x, done: o.done, src: o.src, soft: o.soft });
   return out.sort((a, b) => (b.ad - a.ad) || (a.s - b.s) || ((b.en - b.s) - (a.en - a.s)) || a.t.localeCompare(b.t));
 }
 function dayOcc(k) { const d = pd(k); return occ(d, addD(d, 1)); }

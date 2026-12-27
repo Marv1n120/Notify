@@ -242,7 +242,7 @@ function dropCal(id) {
 async function extPull() {
   if (!sb || !CL.uid || Date.now() - (EXT.at || 0) < 600000) return;
   const prev = JSON.stringify([EXT.lumi, EXT.trip]); const nx = { at: Date.now(), lumi: EXT.lumi || null, trip: EXT.trip || null };
-  try { const { data, error } = await sb.from('lumi_records').select('data').eq('k', 'share').eq('deleted', false).limit(1); if (!error) { const d = data && data[0] && data[0].data; nx.lumi = d && d.days && typeof d.days === 'object' ? { days: d.days } : null; } } catch (e) {}
+  try { const { data, error } = await sb.from('lumi_records').select('data').eq('k', 'share').eq('deleted', false).limit(1); if (!error) { const d = data && data[0] && data[0].data; nx.lumi = d && d.days && typeof d.days === 'object' ? { days: d.days, sk: Array.isArray(d.sk) ? d.sk.slice(0, 10).map(o => ({ at: String(o.at || ''), t: String(o.t || '') })) : [] } : null; } } catch (e) {}
   try { const { data, error } = await sb.from('records').select('data').eq('kind', 'k').eq('id', 'trip').eq('deleted', false).limit(1); if (!error) { const t = data && data[0] && data[0].data; nx.trip = t && t.from && t.to ? { dest: String(t.dest || '').slice(0, 60), from: t.from, to: t.to } : null; } } catch (e) {}
   EXT = nx; localStorage.setItem('lune-ext', JSON.stringify(EXT));
   if (JSON.stringify([EXT.lumi, EXT.trip]) !== prev && !U.sh) { U.keepY = 1; render(); }

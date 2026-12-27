@@ -275,7 +275,7 @@ const SH = {
 };
 function xRow(k, col, t, sub) { return `<div class="row"><span class="dot" style="background:${col}"></span><div class="lb"><div>${t}</div>${sub ? `<div class="xs mut">${esc(sub)}</div>` : ''}</div>${tgl(S.set[k], 'sx', k)}</div>`; }
 function appsGrp() {
-  return `<div class="grp">${xRow('lumi', XCOL.lumi, 'Training aus Lumi', S.set.lumi ? 'Trainingstage stehen automatisch im Kalender' : 'Aus: Trainingstage werden nicht eingetragen')}${xRow('cyc', XCOL.cyc, 'Zyklus aus Lumi', 'Nur für dich, nie in gemeinsamen Kalendern')}${xRow('arm', XCOL.arm, 'Reisen aus armoire', 'Reise aus der Packliste')}</div>
+  return `<div class="grp">${xRow('lumi', XCOL.lumi, 'Training aus Lumi', S.set.lumi ? 'Trainingstage stehen automatisch im Kalender' : 'Aus: Trainingstage werden nicht eingetragen')}${xRow('lsk', XCOL.lsk, 'Skincare-Updates aus Lumi', S.set.lsk !== 0 ? 'Termin für dein nächstes Skincare-Update, mit Erinnerung' : 'Aus: werden nicht eingetragen')}${xRow('cyc', XCOL.cyc, 'Zyklus aus Lumi', 'Nur für dich, nie in gemeinsamen Kalendern')}${xRow('arm', XCOL.arm, 'Reisen aus armoire', 'Reise aus der Packliste')}</div>
       <p class="hint" style="margin:0 4px 14px">Nur für dich sichtbar, nie in gemeinsamen Kalendern. ${CL.uid ? (EXT.at ? 'Zuletzt geholt um ' + new Date(EXT.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + '.' : 'Wird beim nächsten Abgleich geholt.') : 'Dafür in Lune mit demselben Konto anmelden wie in Lumi und armoire.'}</p>`;
 }
 function whenText(o) {
@@ -287,8 +287,8 @@ function whenText(o) {
 function extDetail(o) {
   if (o.x === 'fer') return `<h1>${esc(o.t)}</h1><p class="when">${esc(whenText(o))}</p><div class="grp"><div class="kv"><span class="k">Schulferien</span><span class="dot" style="background:${o.col}"></span>${esc(ferL().map(l => LAND[l]).join(', '))}</div></div><p class="sm mut" style="margin:0 4px 14px">Quelle: OpenHolidays. Bundesländer wählen unter Kalender › Schulferien.</p><button class="btn2" data-a="cals">Schulferien einstellen</button>`;
   const app = o.x === 'arm' ? 'armoire' : 'Lumi', url = (CFG.apps || {})[o.x === 'arm' ? 'armoire' : 'lumi'];
-  const txt = o.x === 'arm' ? 'Die Reise kommt aus deiner Packliste in armoire. Ändern kannst du sie dort.' : 'Das Training kommt aus deinem Plan in Lumi. Ändern kannst du es dort.' + (o.done ? ' Für diesen Tag ist es schon erledigt.' : '');
-  return `<h1>${esc(o.t)}</h1><p class="when">${esc(whenText(o))}</p><div class="grp"><div class="kv"><span class="k">Aus</span><span class="dot" style="background:${o.col}"></span>${app}</div></div><p class="sm mut" style="margin:0 4px 14px">${txt}</p>${url ? `<a class="btn" style="display:grid;place-items:center;text-decoration:none" href="${esc(url)}">In ${app} öffnen</a>` : ''}<button class="btn2" data-a="xoff" data-v="${o.x}">${o.x === 'arm' ? 'Reisen aus armoire ausblenden' : 'Training aus Lumi ausblenden'}</button><p class="hint" style="margin:-4px 4px 0">Wieder einschalten unter Einstellungen › Aus deinen Apps.</p>`;
+  const txt = o.x === 'arm' ? 'Die Reise kommt aus deiner Packliste in armoire. Ändern kannst du sie dort.' : o.x === 'lsk' ? 'Der Termin kommt aus deiner Haut-Routine in Lumi. Öffne dann Lumi › Haut: Fünf kurze Fragen, und Lumi passt deine Routine an. Uhrzeit und Abstand stellst du in Lumi ein.' : 'Das Training kommt aus deinem Plan in Lumi. Ändern kannst du es dort.' + (o.done ? ' Für diesen Tag ist es schon erledigt.' : '');
+  return `<h1>${esc(o.t)}</h1><p class="when">${esc(whenText(o))}</p><div class="grp"><div class="kv"><span class="k">Aus</span><span class="dot" style="background:${o.col}"></span>${app}</div></div><p class="sm mut" style="margin:0 4px 14px">${txt}</p>${url ? `<a class="btn" style="display:grid;place-items:center;text-decoration:none" href="${esc(url)}">In ${app} öffnen</a>` : ''}<button class="btn2" data-a="xoff" data-v="${o.x}">${o.x === 'arm' ? 'Reisen aus armoire ausblenden' : o.x === 'lsk' ? 'Skincare-Updates ausblenden' : 'Training aus Lumi ausblenden'}</button><p class="hint" style="margin:-4px 4px 0">Wieder einschalten unter Einstellungen › Aus deinen Apps.</p>`;
 }
 
 /* ---------- Termin bearbeiten ---------- */
@@ -374,7 +374,7 @@ function remTick() {
   if (!S.onb || (typeof PU !== 'undefined' && PU.on && S.set.pRem !== 0)) return; // mit Mitteilungen kommt die Erinnerung vom Handy
   const now = new Date(), list = occ(addD(now, -1), addD(now, 9));
   for (const o of list) {
-    if (!o.ev) continue; const al = o.ev.d.al; if (al == null || al === -1) continue;
+    const al = o.ev ? o.ev.d.al : o.x === 'lsk' ? 0 : null; if (al == null || al === -1) continue;
     const ft = +o.s - al * 6e4;
     if (ft <= +now && ft > +now - 10 * 6e4 && !FIRED[o.key + al]) {
       FIRED[o.key + al] = Date.now();
@@ -492,8 +492,8 @@ Object.assign(H, {
   cals() { openSh({ t: 'cals' }); },
   cal(id) { openSh({ t: 'cal', id }); },
   chide(id) { if (S.set.hide[id]) delete S.set.hide[id]; else S.set.hide[id] = 1; prefsDirty(); U.dirtyView = 1; keepSh(); },
-  xoff(k) { if (k !== 'arm' && k !== 'lumi') return; S.set[k] = 0; prefsDirty(); U.sh = null; U.dirtyView = 0; render(); toast(k === 'arm' ? 'Reisen ausgeblendet' : 'Training ausgeblendet', 'Wieder einschalten unter Einstellungen › Aus deinen Apps.'); },
-  sx(k) { S.set[k] = S.set[k] ? 0 : 1; prefsDirty(); U.dirtyView = 1; keepSh(); if ((k === 'lumi' || k === 'cyc' || k === 'arm') && S.set[k]) { EXT.at = 0; extPull(); } if (k === 'ferOn' && S.set[k]) ferGet(); },
+  xoff(k) { if (k !== 'arm' && k !== 'lumi' && k !== 'lsk') return; S.set[k] = 0; prefsDirty(); U.sh = null; U.dirtyView = 0; render(); toast(k === 'arm' ? 'Reisen ausgeblendet' : k === 'lsk' ? 'Skincare-Updates ausgeblendet' : 'Training ausgeblendet', 'Wieder einschalten unter Einstellungen › Aus deinen Apps.'); },
+  sx(k) { S.set[k] = S.set[k] ? 0 : 1; prefsDirty(); U.dirtyView = 1; keepSh(); if ((k === 'lumi' || k === 'lsk' || k === 'cyc' || k === 'arm') && S.set[k]) { EXT.at = 0; extPull(); } if (k === 'ferOn' && S.set[k]) ferGet(); },
   newcal() { const used = Object.values(S.cals).map(c => c.color); const color = CCOL.find(c => !used.includes(c)) || CCOL[5]; const id = rid(); S.cals[id] = { id, name: 'Neuer Kalender', color, kind: 'cal', owner: CL.uid || '', loc: 1 }; M.cdirty[id] = Date.now(); save(); cloudDirty(); openSh({ t: 'cal', id }); setTimeout(() => { const n = $('#cn'); if (n) { n.focus(); n.select(); } }, 80); },
   ccol(v, el) { const c = S.cals[el.dataset.id]; if (!c) return; c.color = v; M.cdirty[c.id] = Date.now(); save(); cloudDirty(); U.dirtyView = 1; keepSh(); },
   cdef(id) { S.set.def = id; prefsDirty(); keepSh(); },

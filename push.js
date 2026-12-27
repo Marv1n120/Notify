@@ -72,6 +72,7 @@ async function puPlan(force) {
   const now = new Date(), items = [];
   if (S.set.pRem !== 0) for (const o of occ(addD(now, -1), addD(now, 31))) {
     if (o.x === 'fer') continue;
+    if (o.x === 'lsk') { if (+o.s >= +now - 6e4) items.push({ k: o.key + '|0', at: o.s.toISOString(), t: o.t, b: 'Öffne Lumi › Haut, fünf kurze Fragen.', u: '?d=' + dk(o.s) }); continue; }
     if (!o.ev) continue; const al = o.ev.d.al; if (al == null || al === -1) continue;
     if (o.ev.cb && o.ev.cb !== CL.uid && !S.set.pOth) continue;
     const ft = new Date(+o.s - al * 6e4); if (+ft < +now - 6e4) continue;
