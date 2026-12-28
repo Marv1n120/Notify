@@ -37,6 +37,14 @@ async function rest(path, tk) {
   const j = await r.loadJSON(); if (!Array.isArray(j)) throw new Error((j && j.message) || 'Abruf fehlgeschlagen'); return j;
 }
 
+// Fehler in Worte fassen, damit man im Widget sieht, was los ist
+function why(e) {
+  const m = String((e && e.message) || e || '');
+  if (/does not exist|could not find the table|schema cache|PGRST205|42P01/i.test(m)) return 'Lune ist in deinem Konto noch nicht eingerichtet. Führe setup.sql aus Lune (SETUP.md Teil B) in Supabase aus.';
+  if (/permission denied|42501/i.test(m)) return 'Kein Zugriff auf die Daten. Führe setup.sql aus Lune (SETUP.md Teil B) in Supabase noch einmal aus.';
+  if (/offline|internet|network|timed out|zeitüberschreitung|verbindung|could not connect|-1009|-1001/i.test(m)) return 'Kein Internet. Versucht es gleich wieder.';
+  return 'Gerade nicht erreichbar (' + m.slice(0, 80) + ').';
+}
 // ---------- Daten ----------
 const fm = FileManager.local(), CACHE = fm.joinPath(fm.documentsDirectory(), 'lune-widget.json');
 async function data() {
@@ -237,7 +245,7 @@ async function build(fam, mode) {
   if (!lock) { w.backgroundColor = C.bg; w.setPadding(14, 14, 12, 14); }
   w.url = APP; w.refreshAfterDate = new Date(Date.now() + 15 * 6e4);
   let D;
-  try { D = await data(); } catch (e) { txt(w, 'Lune', 13, 's', C.red); txt(w, 'Gerade nicht erreichbar.', 12, 'r', C.mut, 3); return w; }
+  try { D = await data(); } catch (e) { txt(w, 'Lune', 13, 's', lock ? null : C.red); txt(w, why(e), lock ? 10 : 11, 'r', lock ? null : C.mut, 5); return w; }
   if (D.login) { txt(w, 'Lune', 13, 's', lock ? null : C.red); txt(w, 'Bitte in Scriptable einmal auf „Lune“ tippen und anmelden.', lock ? 11 : 12, 'r', lock ? null : C.mut, 4); return w; }
   if (lock) vLock(w, D, now, fam);
   else if (mode === 'naechster') vNext(w, D, now, fam);
@@ -251,6 +259,7 @@ const MODE = String(args.widgetParameter || '').toLowerCase().replace('ä', 'ae'
 if (config.runsInWidget) { Script.setWidget(await build(config.widgetFamily, MODE)); }
 else {
   if (!kcGet('rt')) { await login(); }
+  if (kcGet('rt')) { try { await data(); } catch (e) { const x = new Alert(); x.title = 'Daten konnten nicht geladen werden'; x.message = why(e) + '\n\nGenau: ' + String((e && e.message) || e).slice(0, 300); x.addAction('OK'); await x.presentAlert(); } }
   const a = new Alert(); a.title = 'Lune-Widget'; a.message = kcGet('rt') ? 'Angemeldet. Vorschau ansehen:' : 'Nicht angemeldet.';
   const opts = kcGet('rt') ? [['Heute', 'heute'], ['Nächster Termin', 'naechster'], ['Woche', 'woche'], ['Monat', 'monat']] : [];
   for (const [n] of opts) a.addAction(n);
