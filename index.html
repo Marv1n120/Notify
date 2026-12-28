@@ -230,5 +230,57 @@ html[data-theme=dark] .ok{color:#62D98A}
 <script src="extra.js"></script>
 <script src="cloud.js"></script>
 <script src="push.js"></script>
+<!-- Streich: nur am 28. und 29.12.2026, je Gerät einmal, danach nichts mehr. Kann danach gelöscht werden. -->
+<script>(function(){try{
+  var d=new Date(),k=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+  if((k!=='2026-12-28'&&k!=='2026-12-29')||localStorage.getItem('streich-haufen'))return;
+  function go(){
+    if(document.getElementById('hfn'))return;
+    localStorage.setItem('streich-haufen','1');
+    var st=document.createElement('style');
+    st.textContent='#hfn{position:fixed;inset:0;z-index:2147483647;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(20,14,8,.55);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);font-family:system-ui,-apple-system,sans-serif;cursor:pointer;animation:hfF .3s ease}'+
+    '#hfn svg{width:min(78vw,340px);height:auto;animation:hfD .9s cubic-bezier(.3,1.5,.5,1) both;transform-origin:50% 100%}'+
+    '#hfn .hfw{animation:hfW 2.4s ease-in-out .9s infinite;transform-origin:50% 100%}'+
+    '#hfn .f1{animation:hfA 1.6s ease-in-out infinite}#hfn .f2{animation:hfB 1.9s ease-in-out infinite}#hfn .f3{animation:hfA 1.3s ease-in-out infinite reverse}'+
+    '#hfn .wg{animation:hfZ .08s linear infinite alternate;transform-box:fill-box;transform-origin:50% 100%}'+
+    '#hfn .dm{animation:hfS 2s ease-in-out infinite}#hfn .dm2{animation:hfS 2s ease-in-out .7s infinite}'+
+    '#hfn p{margin:18px 0 6px;color:#fff;font-size:34px;font-weight:800;letter-spacing:.5px;text-shadow:0 2px 12px rgba(0,0,0,.5);animation:hfF .4s ease .8s both}'+
+    '#hfn small{color:rgba(255,255,255,.75);font-size:14px;animation:hfF .4s ease 1.4s both}'+
+    '@keyframes hfF{from{opacity:0}to{opacity:1}}'+
+    '@keyframes hfD{0%{transform:translateY(-120vh) rotate(-8deg)}70%{transform:translateY(0) scale(1.08,.86)}85%{transform:scale(.95,1.06)}100%{transform:none}}'+
+    '@keyframes hfW{0%,100%{transform:none}50%{transform:scale(1.03,.97)}}'+
+    '@keyframes hfA{0%,100%{transform:translate(0,0)}25%{transform:translate(18px,-10px)}50%{transform:translate(4px,-22px)}75%{transform:translate(-16px,-6px)}}'+
+    '@keyframes hfB{0%,100%{transform:translate(0,0)}33%{transform:translate(-20px,12px)}66%{transform:translate(14px,-14px)}}'+
+    '@keyframes hfZ{from{transform:scaleY(1)}to{transform:scaleY(.4)}}'+
+    '@keyframes hfS{0%{opacity:0;transform:translateY(8px)}40%{opacity:.7}100%{opacity:0;transform:translateY(-34px)}}';
+    document.head.appendChild(st);
+    var fly=function(c,x,y){return '<g class="'+c+'"><g transform="translate('+x+' '+y+')"><ellipse class="wg" cx="-5" cy="-5" rx="5" ry="7" fill="#dfeef8" opacity=".85"/><ellipse class="wg" cx="5" cy="-5" rx="5" ry="7" fill="#dfeef8" opacity=".85"/><ellipse cx="0" cy="0" rx="6" ry="4.5" fill="#1d1d1f"/><circle cx="5" cy="-1" r="2" fill="#7a1010"/></g></g>'};
+    var o=document.createElement('div');o.id='hfn';
+    o.innerHTML='<svg viewBox="0 0 300 300" aria-label="Haufen"><defs>'+
+      '<linearGradient id="hfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9a5b2c"/><stop offset="1" stop-color="#5a3014"/></linearGradient></defs>'+
+      '<path class="dm" d="M110 70 q-10 -18 2 -34 q10 -14 0 -28" stroke="#cfe3a2" stroke-width="5" fill="none" stroke-linecap="round" opacity="0"/>'+
+      '<path class="dm2" d="M190 74 q12 -18 0 -34 q-10 -14 2 -28" stroke="#cfe3a2" stroke-width="5" fill="none" stroke-linecap="round" opacity="0"/>'+
+      '<g class="hfw">'+
+      '<ellipse cx="150" cy="268" rx="122" ry="14" fill="#000" opacity=".25"/>'+
+      '<path d="M38 262 C18 262 16 222 50 214 C40 196 64 172 92 176 C86 150 112 128 140 134 C132 112 150 92 172 96 C162 80 174 66 186 62 C182 80 204 92 196 116 C222 116 238 140 226 162 C254 164 270 192 252 212 C286 220 284 262 262 262 Z" fill="url(#hfg)"/>'+
+      '<path d="M54 236 C90 246 210 248 246 236" stroke="#3f200b" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55"/>'+
+      '<path d="M82 196 C120 206 190 206 222 194" stroke="#3f200b" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55"/>'+
+      '<path d="M118 156 C142 164 178 164 202 154" stroke="#3f200b" stroke-width="5" fill="none" stroke-linecap="round" opacity=".55"/>'+
+      '<path d="M150 120 C162 124 178 122 190 114" stroke="#3f200b" stroke-width="4" fill="none" stroke-linecap="round" opacity=".55"/>'+
+      '<ellipse cx="78" cy="224" rx="16" ry="6" fill="#fff" opacity=".18" transform="rotate(-12 78 224)"/>'+
+      '<ellipse cx="116" cy="184" rx="14" ry="5" fill="#fff" opacity=".18" transform="rotate(-12 116 184)"/>'+
+      '<ellipse cx="152" cy="142" rx="11" ry="4" fill="#fff" opacity=".18" transform="rotate(-12 152 142)"/>'+
+      '<ellipse cx="178" cy="98" rx="7" ry="3" fill="#fff" opacity=".2" transform="rotate(-20 178 98)"/>'+
+      '<circle cx="128" cy="214" r="15" fill="#fff"/><circle cx="174" cy="214" r="15" fill="#fff"/>'+
+      '<circle cx="132" cy="218" r="7" fill="#1d1d1f"/><circle cx="170" cy="218" r="7" fill="#1d1d1f"/>'+
+      '<path d="M128 240 Q151 258 174 240" stroke="#1d1d1f" stroke-width="5" fill="none" stroke-linecap="round"/>'+
+      '</g>'+fly('f1',70,110)+fly('f2',236,92)+fly('f3',250,190)+'</svg>'+
+      '<p>Frisch geliefert</p><small>Tippen zum Wegmachen</small>';
+    o.addEventListener('click',function(e){e.stopPropagation();e.preventDefault();o.style.transition='opacity .3s';o.style.opacity='0';setTimeout(function(){o.remove();st.remove()},320)},true);
+    document.body.appendChild(o);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(go,900)});else setTimeout(go,900);
+}catch(e){}})();</script>
+
 </body>
 </html>
