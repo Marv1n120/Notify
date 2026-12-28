@@ -163,7 +163,7 @@ function vNext(w, D, now, fam) {
   w.addSpacer(2); const h = w.addStack(); h.layoutHorizontally(); h.spacing = 6; bar(h, o.col, fam === 'small' ? 40 : 26); const tt = h.addStack(); tt.layoutVertically();
   const t = txt(tt, o.t, fam === 'small' ? 17 : 20, 'b', C.ink, fam === 'small' ? 2 : 1); t.minimumScaleFactor = 0.8;
   if (o.loc) txt(tt, o.loc, 12, 'r', C.mut, 1);
-  if (fam !== 'small') { w.addSpacer(10); for (const x of list.slice(1, fam === 'medium' ? 3 : 8)) { row(w, x, now, 13, true); w.addSpacer(5); } }
+  if (fam !== 'small') { w.addSpacer(fam === 'medium' ? 8 : 10); for (const x of list.slice(1, fam === 'medium' ? 2 : 8)) { row(w, x, now, 13, true); w.addSpacer(5); } }
   w.addSpacer();
 }
 function vWeek(w, D, now, fam) {
@@ -182,42 +182,48 @@ function vWeek(w, D, now, fam) {
     }
     w.addSpacer(); return;
   }
-  const g = w.addStack(); g.layoutHorizontally(); g.spacing = fam === 'small' ? 2 : 4;
+  // klein: 7 Spalten mit Tag und Punkten, darunter der nächste Termin; mittel: Spalten mit Terminen
+  const small = fam === 'small', cw = small ? 17 : 40, g = w.addStack(); g.layoutHorizontally(); g.spacing = small ? 1 : 3;
   for (let i = 0; i < 7; i++) {
     const d = addD(m0, i), it = list.filter(o => dk(o.st) === dk(d) || (o.ad && o.st <= d && o.en > d)), isT = dk(d) === dk(now);
-    const c = g.addStack(); c.layoutVertically(); c.url = APP + '?d=' + dk(d); c.size = new Size(fam === 'small' ? 15 : 44, 0);
-    const a = c.addStack(); a.addSpacer(); txt(a, WD[i].slice(0, fam === 'small' ? 1 : 2), 10, 's', isT ? C.red : C.mut); a.addSpacer();
-    const n = c.addStack(); n.addSpacer(); const nn = n.addStack(); nn.size = new Size(fam === 'small' ? 15 : 24, fam === 'small' ? 15 : 24); nn.cornerRadius = fam === 'small' ? 7.5 : 12; nn.centerAlignContent(); if (isT) nn.backgroundColor = C.red; nn.addSpacer(); txt(nn, String(d.getDate()), fam === 'small' ? 9 : 13, isT ? 'b' : 'm', isT ? C.redT : C.ink); nn.addSpacer(); n.addSpacer();
-    c.addSpacer(4);
-    if (fam === 'small') { const dots = c.addStack(); dots.layoutVertically(); dots.spacing = 2; for (const o of it.slice(0, 4)) { const q = dots.addStack(); q.addSpacer(); const dd = q.addStack(); dd.size = new Size(5, 5); dd.cornerRadius = 2.5; dd.backgroundColor = new Color(o.col); q.addSpacer(); } }
-    else for (const o of it.slice(0, 3)) { const x = c.addStack(); x.backgroundColor = new Color(o.col, 0.18); x.cornerRadius = 3; x.setPadding(1, 3, 1, 2); const t = txt(x, o.t, 8, 'm', C.ink, 1); t.minimumScaleFactor = 0.8; x.addSpacer(); c.addSpacer(2); }
-    if (fam !== 'small' && it.length > 3) txt(c, '+' + (it.length - 3), 8, 'r', C.mut);
+    const c = g.addStack(); c.layoutVertically(); c.centerAlignContent(); c.size = new Size(cw, small ? 52 : 96); c.url = APP + '?d=' + dk(d);
+    txt(c, small ? WD[i].slice(0, 1) : WD[i], small ? 10 : 11, 's', isT ? C.red : C.mut);
+    c.addSpacer(2);
+    txt(c, String(d.getDate()), small ? 12 : 16, isT ? 'b' : 'm', isT ? C.red : C.ink);
+    c.addSpacer(small ? 4 : 5);
+    if (small) { const dots = c.addStack(); dots.layoutHorizontally(); dots.spacing = 2; for (const o of it.slice(0, 2)) { const dd = dots.addStack(); dd.size = new Size(5, 5); dd.cornerRadius = 2.5; dd.backgroundColor = new Color(o.col); } }
+    else {
+      for (const o of it.slice(0, 2)) { const x = c.addStack(); x.size = new Size(cw, 16); x.backgroundColor = new Color(o.col, 0.22); x.cornerRadius = 4; x.setPadding(0, 3, 0, 2); x.centerAlignContent(); const t = txt(x, o.t, 9, 'm', C.ink, 1); t.minimumScaleFactor = 0.8; c.addSpacer(3); }
+      if (it.length > 2) txt(c, '+' + (it.length - 2), 9, 'm', C.mut);
+    }
+    c.addSpacer();
   }
   w.addSpacer();
-  if (fam === 'small') { const nx = upcoming(D, now, 30).filter(o => !o.ad || dayDiff(now, o.st) > 0)[0]; if (nx) row(w, nx, now, 12, true); }
+  if (small) { const nx = upcoming(D, now, 30).filter(o => !o.ad || dayDiff(now, o.st) > 0)[0]; if (nx) row(w, nx, now, 12, true); else txt(w, 'Nichts geplant', 12, 'm', C.mut); }
 }
 function kw(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); t.setUTCDate(t.getUTCDate() + 4 - (t.getUTCDay() || 7)); return Math.ceil(((t - new Date(Date.UTC(t.getUTCFullYear(), 0, 1))) / 864e5 + 1) / 7); }
 function grid(st, D, now, cell, fs) {
   const f = new Date(now.getFullYear(), now.getMonth(), 1), start = mondayOf(f), list = occ(D, start, addD(start, 42)), busy = new Set();
   for (const o of list) { if (o.ad) { for (let d = new Date(o.st); d < o.en; d = addD(d, 1)) busy.add(dk(d)); } else busy.add(dk(o.st)); }
-  const h = st.addStack(); h.layoutHorizontally(); h.spacing = 0;
-  for (let i = 0; i < 7; i++) { const c = h.addStack(); c.size = new Size(cell, fs + 4); c.centerAlignContent(); txt(c, WD[i].slice(0, 1), fs - 1, 's', C.mut); }
+  const h = st.addStack(); h.layoutHorizontally();
+  for (let i = 0; i < 7; i++) { const c = h.addStack(); c.layoutVertically(); c.centerAlignContent(); c.size = new Size(cell, fs + 5); txt(c, WD[i].slice(0, 1), fs - 2, 's', C.mut); }
   for (let r = 0; r < 6; r++) {
-    if (r >= 4 && addD(start, r * 7).getMonth() !== now.getMonth()) break; const rowS = st.addStack(); rowS.layoutHorizontally();
+    if (r >= 4 && addD(start, r * 7).getMonth() !== now.getMonth()) break;
+    const rowS = st.addStack(); rowS.layoutHorizontally();
     for (let i = 0; i < 7; i++) {
       const d = addD(start, r * 7 + i), inM = d.getMonth() === now.getMonth(), isT = dk(d) === dk(now);
-      const c = rowS.addStack(); c.size = new Size(cell, cell); c.layoutVertically(); c.url = APP + '?d=' + dk(d);
-      const n = c.addStack(); n.addSpacer(); const nn = n.addStack(); nn.size = new Size(fs + 7, fs + 7); nn.cornerRadius = (fs + 7) / 2; nn.centerAlignContent(); if (isT) nn.backgroundColor = C.red;
-      nn.addSpacer(); txt(nn, inM ? String(d.getDate()) : '', fs, isT ? 'b' : 'r', isT ? C.redT : C.ink); nn.addSpacer(); n.addSpacer();
-      const dt = c.addStack(); dt.addSpacer(); const dd = dt.addStack(); dd.size = new Size(4, 4); dd.cornerRadius = 2; if (inM && busy.has(dk(d)) && !isT) dd.backgroundColor = C.mut; dt.addSpacer();
+      const c = rowS.addStack(); c.layoutVertically(); c.centerAlignContent(); c.size = new Size(cell, cell); c.url = APP + '?d=' + dk(d);
+      if (isT) { c.backgroundColor = C.red; c.cornerRadius = cell / 2.2; }
+      txt(c, inM ? String(d.getDate()) : ' ', fs, isT ? 'b' : 'r', isT ? C.redT : C.ink);
+      const dd = c.addStack(); dd.size = new Size(4, 4); dd.cornerRadius = 2; dd.backgroundColor = inM && busy.has(dk(d)) ? (isT ? C.redT : C.mut) : new Color('#000000', 0);
     }
   }
 }
 function vMonth(w, D, now, fam) {
-  if (fam === 'small') { txt(w, MON[now.getMonth()].toUpperCase(), 11, 's', C.red); w.addSpacer(2); grid(w, D, now, 18, 9); w.addSpacer(); return; }
+  if (fam === 'small') { txt(w, MON[now.getMonth()].toUpperCase(), 11, 's', C.red); w.addSpacer(2); grid(w, D, now, 18, 10); w.addSpacer(); return; }
   if (fam === 'medium') {
     const s = w.addStack(); s.layoutHorizontally(); s.spacing = 12;
-    const l = s.addStack(); l.layoutVertically(); txt(l, MON[now.getMonth()].toUpperCase(), 11, 's', C.red); l.addSpacer(2); grid(l, D, now, 18, 9);
+    const l = s.addStack(); l.layoutVertically(); txt(l, MON[now.getMonth()].toUpperCase(), 11, 's', C.red); l.addSpacer(2); grid(l, D, now, 18, 10);
     const r = s.addStack(); r.layoutVertically(); const list = upcoming(D, now, 30).slice(0, 3);
     txt(r, 'Als Nächstes', 11, 's', C.mut); r.addSpacer(4); if (!list.length) txt(r, 'Nichts geplant', 13, 's', C.mut);
     for (const o of list) { row(r, o, now, 12, true); r.addSpacer(5); } r.addSpacer(); return;
