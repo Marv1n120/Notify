@@ -210,15 +210,8 @@ function spListLine(line, ctx) {
   const now = ctx.now || new Date(), day = dk(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
   const d = { t: items.join(', '), ad: true, s: day, e: day, loc: '', note: '', rr: r.rr, al: (ctx.set || {}).alAd ?? -540, ck: items.map(t => ({ i: Math.random().toString(36).slice(2, 10), t })) };
   if (d.rr.f === 'w' && !d.rr.wd.length) d.rr.wd = [wdi(pd(day))];
-  return { d, cal: r.cal ? spCal(r, ctx) : hhCal(0) || '*hh', fx: d.rr.f === 'w' || d.rr.f === 'm' ? 1 : 0, lst: items, said: line.trim(), noDate: 0, noTime: 0 };
+  return { d, cal: r.cal ? spCal(r, ctx) : '*hh', fx: d.rr.f === 'w' || d.rr.f === 'm' ? 1 : 0, lst: items, said: line.trim(), noDate: 0, noTime: 0 };
 }
-// Haushaltskalender: Listen landen dort; fehlt er, wird er beim Eintragen angelegt (wie "Neuer Kalender", teilbar)
-function hhCal(make) {
-  const c = Object.values(S.cals).find(c => /^haushalt$/i.test((c.name || '').trim())); if (c || !make) return c ? c.id : '';
-  const used = Object.values(S.cals).map(c => c.color), color = used.includes('#30A46C') ? (CCOL.find(c => !used.includes(c)) || CCOL[3]) : '#30A46C', id = rid();
-  S.cals[id] = { id, name: 'Haushalt', color, kind: 'cal', owner: CL.uid || '', loc: 1 }; M.cdirty[id] = Date.now(); cloudDirty(); return id;
-}
-const HHNEW = { id: '*hh', name: 'Haushalt (neu)', color: '#30A46C' };
 function spParse(text, ctx = {}) {
   const c1 = Object.assign({}, ctx, { now: ctx.now || new Date() }), lst = [], rest = [];
   for (const l of String(text || '').split(/\n/)) { const x = l.trim() ? spListLine(l, c1) : null; if (x) lst.push(x); else rest.push(l); }
@@ -365,23 +358,26 @@ function spFxRow(it, i) {
   return `<span class="vfx"><b class="sm">Lieber unter der Woche oder am Wochenende?</b><span class="vch">${ch('spwk', 'wt', 'Unter der Woche', it.wk === 'wt')}${ch('spwk', 'we', 'Am Wochenende', it.wk === 'we')}</span>${days.length ? `<span class="vch">${days.map(w => ch('spwd', w, WD2[w], it.wd === w)).join('')}</span>` : ''}</span>`;
 }
 // mehrere flexible Einträge aus einer Liste: eine Frage für alle
-function spFxAll() { const its = (U.vs || {}).items || []; return its.filter(it => it.fx).length > 1 && its.some(it => it.lst); }
+function spFxAll() { const its = (U.vs || {}).items || []; return its.some(it => it.fx && it.cal === '*hh') || (its.filter(it => it.fx).length > 1 && its.some(it => it.lst)); }
+// Haushalt: Abstand wie im Blatt Haushalt, wöchentlich und seltener am Putztag
+function spHhDay() { const V = U.vs || {}; return V.hday != null ? V.hday : hhDay(); }
+function spHhWhen(it) { const [u, n] = hhUnit(it.d.rr); return hhText(hhRR(u, n)) + (u === 'd' ? ', ab morgen' : ', ' + WD[spHhDay()].toLowerCase() + 's'); }
 function spFxTop() {
-  const f = U.vs.items.find(it => it.fx) || {}, ch = (a, v, l, on) => `<button class="chip${on ? ' on' : ''}" data-a="${a}" data-v="${v}">${l}</button>`;
+  const V = U.vs, f = V.items.find(it => it.fx && it.cal !== '*hh') || { wk: V.hwk, wd: V.hday }, ch = (a, v, l, on) => `<button class="chip${on ? ' on' : ''}" data-a="${a}" data-v="${v}">${l}</button>`;
   const days = f.wk === 'we' ? [5, 6] : f.wk === 'wt' ? [0, 1, 2, 3, 4] : [];
-  return `<div class="grp vtop"><b>Lieber unter der Woche oder am Wochenende?</b><p class="sm mut">Gilt für alles, was wöchentlich oder seltener kommt. Der Abstand bleibt immer gleich.</p><div class="vch">${ch('spwka', 'wt', 'Unter der Woche', f.wk === 'wt')}${ch('spwka', 'we', 'Am Wochenende', f.wk === 'we')}</div>${days.length ? `<div class="vch">${days.map(w => ch('spwda', w, WD2[w], f.wd === w)).join('')}</div>` : ''}</div>`;
+  return `<div class="grp vtop"><b>Lieber unter der Woche oder am Wochenende?</b><p class="sm mut">${V.items.some(it => it.cal === '*hh') ? `Das wird dein Putztag im Haushalt (jetzt ${WD[spHhDay()]}). ` : ''}Gilt für alles, was wöchentlich oder seltener kommt. Der Abstand bleibt immer gleich.</p><div class="vch">${ch('spwka', 'wt', 'Unter der Woche', f.wk === 'wt')}${ch('spwka', 'we', 'Am Wochenende', f.wk === 'we')}</div>${days.length ? `<div class="vch">${days.map(w => ch('spwda', w, WD2[w], f.wd === w)).join('')}</div>` : ''}</div>`;
 }
 function spList() {
   const V = U.vs || {}, its = V.items || [];
   if (!its.length) return V.t ? '<p class="sm mut" style="margin:4px 4px 14px">Noch kein Termin erkannt. Sag zum Beispiel „Am 11. Februar um 20 Uhr Kino in Lingen mit Lisa“.</p>' : '';
   const rows = its.map((it, i) => {
-    const c = it.cal === '*hh' ? HHNEW : S.cals[it.cal] || ownCal(), d = it.d;
+    const c = it.cal === '*hh' ? { name: (hhCal() || { name: 'Haushalt (neu)' }).name, color: (hhCal() || { color: HHCOL }).color } : S.cals[it.cal] || ownCal(), d = it.d;
     const warn = it.noDate ? 'Kein Datum gehört, steht auf heute. Zum Ändern antippen.' : it.noTime && !it.fx ? 'Keine Uhrzeit gehört, ganztägig.' : '';
-    return `<div class="vc"><span class="cb" style="background:${c.color}"></span><div class="tx tap" data-a="sped" data-v="${i}"><b>${esc(d.bd ? 'Geburtstag ' + d.t + (d.bd.y ? ' (' + (pd(d.s).getFullYear() - d.bd.y) + ')' : '') : d.t)}</b><span>${esc(spWhen(d))}</span>${d.loc ? `<span>${esc(d.loc)}</span>` : ''}${d.cost ? `<span>Kosten: ${esc(eurF(d.cost))}</span>` : ''}${(d.ck || []).length ? `<span>Zu erledigen: ${esc(d.ck.map(x => x.t).join(', '))}</span>` : ''}${warn ? `<span class="wn">${esc(warn)}</span>` : ''}${it.lst && it.sep ? `<span>Wird zu ${it.lst.length} einzelnen Terminen</span>` : ''}${it.fx && !spFxAll() ? spFxRow(it, i) : ''}
-      <span class="vcal">${Object.keys(S.cals).length > 1 || it.cal === '*hh' ? `<button class="chip" data-a="spcal" data-v="${i}"><span class="dot" style="background:${c.color};width:10px;height:10px"></span>${esc(c.name)}</button>` : ''}<button class="chip" data-a="sped" data-v="${i}">Ändern</button>${it.lst && it.lst.length > 1 ? `<button class="chip" data-a="spsep" data-v="${i}">${it.sep ? 'Zusammen als Liste' : 'Einzeln eintragen'}</button>` : ''}</span></div>
+    return `<div class="vc"><span class="cb" style="background:${c.color}"></span><div class="tx tap" data-a="sped" data-v="${i}"><b>${esc(d.bd ? 'Geburtstag ' + d.t + (d.bd.y ? ' (' + (pd(d.s).getFullYear() - d.bd.y) + ')' : '') : d.t)}</b><span>${esc(it.cal === '*hh' ? spHhWhen(it) : spWhen(d))}</span>${d.loc ? `<span>${esc(d.loc)}</span>` : ''}${d.cost ? `<span>Kosten: ${esc(eurF(d.cost))}</span>` : ''}${(d.ck || []).length ? `<span>Zu erledigen: ${esc(d.ck.map(x => x.t).join(', '))}</span>` : ''}${warn ? `<span class="wn">${esc(warn)}</span>` : ''}${it.fx && it.cal !== '*hh' && !spFxAll() ? spFxRow(it, i) : ''}
+      <span class="vcal">${Object.keys(S.cals).length > 1 || it.cal === '*hh' ? `<button class="chip" data-a="spcal" data-v="${i}"><span class="dot" style="background:${c.color};width:10px;height:10px"></span>${esc(c.name)}</button>` : ''}<button class="chip" data-a="sped" data-v="${i}">Ändern</button></span></div>
       <button class="ib" data-a="spdel" data-v="${i}" aria-label="Entfernen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
   }).join('');
-  const n = its.reduce((a, it) => a + (it.sep ? it.lst.length : 1), 0);
+  const n = its.length;
   return `${spFxAll() ? spFxTop() : ''}<div class="grp vgrp">${rows}</div><button class="btn" data-a="spsave">${n === 1 ? 'Eintragen' : `Alle ${n} eintragen`}</button>`;
 }
 SH.voice = () => {
@@ -400,21 +396,21 @@ Object.assign(H, {
   spkb() { if (SPREC) spDone(SPREC); const t = $('#vtx'); if (t) { t.focus(); const n = t.value.length; t.setSelectionRange(n, n); } },
   spwk(v) { const [i, wk] = v.split('|'), it = U.vs.items[+i]; if (!it) return; spFxDay(it, wk, null, new Date()); it.hand = 1; const n = $('#vlst'); if (n) n.innerHTML = spList(); },
   spwd(v) { const [i, w] = v.split('|'), it = U.vs.items[+i]; if (!it) return; spFxDay(it, it.wk, +w, new Date()); it.hand = 1; const n = $('#vlst'); if (n) n.innerHTML = spList(); },
-  spwka(wk) { const nw = new Date(); for (const it of U.vs.items) if (it.fx) { spFxDay(it, wk, null, nw); it.hand = 1; } const n = $('#vlst'); if (n) n.innerHTML = spList(); },
-  spwda(w) { const nw = new Date(), f = U.vs.items.find(it => it.fx); for (const it of U.vs.items) if (it.fx) { spFxDay(it, f.wk, +w, nw); it.hand = 1; } const n = $('#vlst'); if (n) n.innerHTML = spList(); },
-  spsep(i) { const it = U.vs.items[+i]; if (!it) return; it.sep = !it.sep; it.hand = 1; const n = $('#vlst'); if (n) n.innerHTML = spList(); },
+  spwka(wk) { const V = U.vs, nw = new Date(); V.hwk = wk; V.hday = wk === 'we' ? 5 : null; for (const it of V.items) if (it.fx && it.cal !== '*hh') { spFxDay(it, wk, null, nw); it.hand = 1; if (V.hday == null) V.hday = it.wd; } if (V.hday == null) { let x = addD(nw, 1); while (wdi(x) > 4) x = addD(x, 1); V.hday = wdi(x); } const n = $('#vlst'); if (n) n.innerHTML = spList(); },
+  spwda(w) { const V = U.vs, nw = new Date(); V.hday = +w; for (const it of V.items) if (it.fx && it.cal !== '*hh') { spFxDay(it, V.hwk, +w, nw); it.hand = 1; } const n = $('#vlst'); if (n) n.innerHTML = spList(); },
   splst() { const fo = () => { const x = $('#vtx'); if (x) x.focus(); }; if (!navigator.clipboard || !navigator.clipboard.readText) return fo(); navigator.clipboard.readText().then(t => { if (!t || !U.vs) return fo(); U.vs.t = (U.vs.t ? U.vs.t + '\n' : '') + t.trim(); const x = $('#vtx'); if (x) x.value = U.vs.t; spRefresh(); }).catch(fo); },
   spdel(i) { U.vs.items.splice(+i, 1); const n = $('#vlst'); if (n) n.innerHTML = spList(); },
-  spcal(i) { const it = U.vs.items[+i], ids = Object.keys(S.cals).concat(it.lst && !hhCal(0) ? ['*hh'] : []); it.cal = ids[(ids.indexOf(it.cal) + 1) % ids.length]; it.hand = 1; const n = $('#vlst'); if (n) n.innerHTML = spList(); },
-  sped(i) { if (SPREC) spDone(SPREC); const it = U.vs.items[+i]; if (!it) return; if (it.cal === '*hh') it.cal = hhCal(1); U.ed = { id: null, cal: it.cal, d: clone(it.d), vi: +i }; openSh({ t: 'ed' }); },
+  spcal(i) { const it = U.vs.items[+i], hc = (hhCal() || {}).id, ids = it.lst ? ['*hh'].concat(Object.keys(S.cals).filter(k => k !== hc)) : Object.keys(S.cals); it.cal = ids[(ids.indexOf(it.cal) + 1) % ids.length]; it.hand = 1; const n = $('#vlst'); if (n) n.innerHTML = spList(); },
+  sped(i) { if (SPREC) spDone(SPREC); const it = U.vs.items[+i]; if (!it) return; if (it.cal === '*hh') it.cal = hhCalMake().id; U.ed = { id: null, cal: it.cal, d: clone(it.d), vi: +i }; openSh({ t: 'ed' }); },
   spsave() {
     if (SPREC) spDone(SPREC);
     const its = (U.vs && U.vs.items) || []; if (!its.length) return;
-    if (its.some(it => it.cal === '*hh')) { const h = hhCal(1); its.forEach(it => { if (it.cal === '*hh') it.cal = h; }); }
-    for (const it of its) for (const d of it.sep ? it.lst.map(t => Object.assign(clone(it.d), { t, ck: [] })) : [clone(it.d)]) evSave({ id: rid(), cal: S.cals[it.cal] ? it.cal : ownCal().id, d: Object.assign(d, { ex: [] }), del: 0 });
-    const cnt = its.reduce((a, it) => a + (it.sep ? it.lst.length : 1), 0);
-    const f = its[0].d; U.vs = null; U.sel = f.s.slice(0, 10); U.cur = pd(U.sel); U.sh = null; U.keepY = 0; render();
-    toast(cnt === 1 ? `„${f.bd ? 'Geburtstag ' + f.t : f.t}“ eingetragen` : cnt + ' Termine eingetragen', spWhen(f), (S.cals[its[0].cal] || ownCal()).color);
+    const hh = its.filter(it => it.cal === '*hh'), ev = its.filter(it => it.cal !== '*hh');
+    if (hh.length) { if (U.vs.hday != null) hhSetDay(U.vs.hday); for (const it of hh) { const [u, n] = hhUnit(it.d.rr); for (const t of it.lst) hhAdd(t, u, n); } }
+    for (const it of ev) evSave({ id: rid(), cal: S.cals[it.cal] ? it.cal : ownCal().id, d: Object.assign(clone(it.d), { ex: [] }), del: 0 });
+    if (!ev.length) { U.vs = null; U.sh = null; render(); toast('Haushalt eingetragen', 'Alles steht jetzt im Kalender „' + hhCal().name + '“.', hhCal().color, 3500); return; }
+    const cnt = its.length, f = ev[0].d; U.vs = null; U.sel = f.s.slice(0, 10); U.cur = pd(U.sel); U.sh = null; U.keepY = 0; render();
+    toast(cnt === 1 ? `„${f.bd ? 'Geburtstag ' + f.t : f.t}“ eingetragen` : cnt + ' Termine eingetragen', spWhen(f), (S.cals[ev[0].cal] || ownCal()).color);
   }
 });
 document.addEventListener('input', e => { if (e.target.id === 'vtx' && U.vs) { U.vs.t = e.target.value; clearTimeout(SPT); SPT = setTimeout(spRefresh, 250); } });

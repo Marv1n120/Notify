@@ -9,7 +9,7 @@ const { chromium } = require('playwright'); const { serve, DB, URL } = require('
     await p.goto(URL); await p.waitForSelector('#onm'); await p.fill('#onm', 'M'); await p.click('[data-a=ob1]'); await p.click('[data-a=obdone]');
     await p.evaluate(() => { for (let i = 0; i < 6; i++) { U.ed = newDraft(dk(addD(new Date(), i * 3))); U.ed.d.t = 'Termin ' + i; if (i === 2) U.ed.d.rr = { f: 'w', i: 1, wd: [] }; edCommit('all'); } });
     const states = ['m', 'w', 'd', 'l'];
-    for (const v of states) for (const sh of [null, 'cals', 'set', 'jump', 'join', 'day', 'ev', 'ed', 'cal', 'legal']) {
+    for (const v of states) for (const sh of [null, 'cals', 'set', 'jump', 'join', 'day', 'ev', 'ed', 'cal', 'legal', 'haus']) {
       const setup = ([v, sh]) => {
         U.v = v; U.sh = null; S.set.hide = {}; S.onb = 1; if (!occ(addD(new Date(), -1), addD(new Date(), 20)).some(o => o.ev)) { U.ed = newDraft(dk()); U.ed.d.t = 'Neu'; edCommit('all'); } render();
         if (sh === 'day') H.day(dk()); else if (sh === 'ev') { const o = occ(addD(new Date(), -1), addD(new Date(), 20)).find(o => o.ev); openSh({ t: 'ev', o }); }

@@ -24,26 +24,30 @@ const LISTE = `Alle 3 Tage: Geschirrtücher, Spüllappen, Handtücher
   await p.click('[data-a=spo]'); await p.waitForSelector('#vtx'); await p.click('[data-a=splst]'); await p.waitForTimeout(500);
   ok(await p.locator('.vc').count() === 5, '5 Einträge in der Vorschau');
   ok((await p.textContent('#vlst')).includes('Haushalt (neu)'), 'Ziel: Kalender Haushalt (neu)');
-  ok(await p.locator('.vtop').count() === 1 && !(await p.locator('.vfx').count()), 'eine gemeinsame Frage statt fünf');
-  await p.click('[data-a=spwka][data-v=we]'); await p.click('[data-a=spwda][data-v="5"]');
-  const t = await p.textContent('#vlst');
-  ok(t.includes('Alle 3 Tage') && t.includes('Wöchentlich') && t.includes('Alle 2 Wochen, samstags') && t.includes('Alle 4 Wochen, samstags') && t.includes('Alle 12 Wochen, samstags'), 'alle auf Samstag ' + t.replace(/\s+/g, ' '));
-  ok((await p.textContent('[data-a=spsave]')).includes('Alle 5 eintragen'), 'Knopf: Alle 5');
-  await p.screenshot({ path: SHOT + '/liste.png', fullPage: true });
-  await p.click('[data-a=spsep][data-v="0"]'); ok((await p.textContent('[data-a=spsave]')).includes('Alle 7 eintragen'), 'Einzeln: 3 Termine statt 1');
+  ok(await p.locator('.vtop').count() === 1 && !(await p.locator('.vfx').count()), 'eine gemeinsame Frage (Putztag)');
+  await p.click('[data-a=spwka][data-v=we]'); await p.click('[data-a=spwda][data-v="6"]');
+  let t = (await p.textContent('#vlst')).replace(/\s+/g, ' ');
+  ok(t.includes('Alle 3 Tage, ab morgen') && t.includes('Jede Woche, sonntags') && t.includes('Alle 2 Wochen, sonntags') && t.includes('Jeden Monat, sonntags') && t.includes('Alle 3 Monate, sonntags'), 'Vorschau mit Putztag Sonntag ' + t);
+  await p.screenshot({ path: SHOT + '/liste.png' });
   await p.click('[data-a=spsave]'); await p.waitForTimeout(300);
-  const ev = await p.evaluate(() => Object.values(S.ev).filter(e => !e.del).map(e => [e.d.t, e.d.s, rrText(e.d.rr), (e.d.ck || []).length]));
-  const hh = await p.evaluate(() => Object.values(S.cals).filter(c => c.name === 'Haushalt').map(c => [c.id, c.kind, Object.values(S.ev).filter(e => e.cal === c.id).length]));
-  ok(hh.length === 1 && hh[0][1] === 'cal' && hh[0][2] === 7, 'Kalender Haushalt angelegt, alle 7 darin ' + JSON.stringify(hh));
-  await p.click('[data-a=spo]'); await p.waitForSelector('#vtx'); await p.fill('#vtx', 'Jede Woche: Müll rausbringen'); await p.waitForTimeout(400);
-  ok(!(await p.textContent('#vlst')).includes('(neu)') && (await p.textContent('#vlst')).includes('Haushalt'), 'nächste Liste geht in den vorhandenen Haushalt');
+  const hh = await p.evaluate(() => { const c = hhCal(); return c && { n: c.name, k: c.kind, day: S.set.hday, ev: Object.values(S.ev).filter(e => e.cal === c.id && !e.del).map(e => [hhText(e.d.rr), e.d.ck.length, wdi(pd(e.d.s)), e.d.hh]) }; });
+  ok(hh && hh.n === 'Haushalt' && hh.k === 'cal' && hh.day === 6, 'Kalender Haushalt angelegt, Putztag Sonntag ' + JSON.stringify(hh));
+  ok(hh && hh.ev.length === 5 && JSON.stringify(hh.ev.map(x => x[1])) === '[3,3,3,4,2]' && hh.ev.every(x => x[3] === 1) && hh.ev.filter(x => x[0] !== 'Alle 3 Tage').every(x => x[2] === 6), 'je Abstand ein Termin mit Checkliste, alles am Sonntag');
+  // nächste Liste: kommt in die vorhandenen Termine
+  await p.click('[data-a=spo]'); await p.waitForSelector('#vtx'); await p.fill('#vtx', 'Jede Woche: Müll rausbringen, Bad putzen'); await p.waitForTimeout(400);
+  ok(!(await p.textContent('#vlst')).includes('(neu)'), 'nächste Liste geht in den vorhandenen Haushalt');
   await p.click('[data-a=spsave]'); await p.waitForTimeout(200);
-  ok(await p.evaluate(() => Object.values(S.cals).filter(c => c.name === 'Haushalt').length === 1), 'kein zweiter Haushalt');
-  ok(ev.length === 7, '7 Termine gespeichert ' + JSON.stringify(ev));
-  ok(ev.some(e => e[0] === 'Handtücher' && e[2] === 'Alle 3 Tage' && e[3] === 0), 'einzeln: Handtücher alle 3 Tage');
-  ok(ev.some(e => e[0].startsWith('Bad putzen') && e[1] === '2027-01-02' && e[2] === 'Wöchentlich' && e[3] === 3), 'Bad putzen ab Sa 2.1. wöchentlich, 3 zum Abhaken');
+  ok(await p.evaluate(() => Object.values(S.cals).filter(c => c.name === 'Haushalt').length === 1 && Object.values(S.ev).find(e => e.d.hh && e.d.rr.f === 'w' && e.d.rr.i === 1).d.ck.length === 4), 'kein zweiter Haushalt, Müll kommt dazu, Bad putzen nicht doppelt');
+  // im Blatt Haushalt: eigene Liste einfügen
+  await p.evaluate(() => navigator.clipboard.writeText('Alle 6 Monate: Matratze drehen\nquatsch'));
+  await p.evaluate(() => H.haus()); await p.waitForSelector('#hhl'); await p.click('[data-a=hhlp]'); await p.waitForTimeout(200);
+  ok((await p.inputValue('#hhl')).includes('Matratze drehen'), 'Haushalt: Einfügen aus der Zwischenablage');
+  await p.click('[data-a=hhlok]'); await p.waitForTimeout(200);
+  ok(await p.evaluate(() => Object.values(S.ev).some(e => e.d.hh && hhText(e.d.rr) === 'Alle 6 Monate' && e.d.ck[0].t === 'Matratze drehen')), 'Haushalt: Liste eingetragen');
+  await p.fill('#hhl', 'nur Text'); await p.click('[data-a=hhlok]'); ok((await p.textContent('#sh')).includes('keine Zeile') && await p.evaluate(() => document.querySelector('#sh .err').compareDocumentPosition(document.querySelector('#hhl')) & Node.DOCUMENT_POSITION_PRECEDING), 'Haushalt: Hinweis ohne Erkennung, unter der Liste');
+  await p.screenshot({ path: SHOT + '/liste-haus.png' });
   // Abhaken im Termin
-  await p.evaluate(() => { const e = Object.values(S.ev).find(e => e.d.t.startsWith('Bettwäsche')); openSh({ t: 'ev', o: occ(pd(e.d.s), addD(pd(e.d.s), 1)).find(o => o.ev && o.ev.id === e.id) }); });
+  await p.evaluate(() => { U.sh = null; const e = Object.values(S.ev).find(e => e.d.hh && e.d.rr.i === 2); openSh({ t: 'ev', o: occ(pd(e.d.s), addD(pd(e.d.s), 1)).find(o => o.ev && o.ev.id === e.id) }); });
   ok(await p.locator('[data-a=ckt]').count() === 3, 'Checkliste mit 3 Punkten im Termin');
   ok(!errs.length, 'keine Fehler ' + errs.join(' | '));
   await b.close(); console.log(fails ? fails + ' Fehler' : 'alles ok'); process.exit(fails ? 1 : 0);

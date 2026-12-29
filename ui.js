@@ -209,6 +209,7 @@ const SH = {
     const row = c => { const on = !S.set.hide[c.id], n = (S.mem[c.id] || []).length; return `<div class="row"><button class="ck${on ? ' on' : ''}" style="border-color:${c.color};background:${on ? c.color : 'transparent'}" data-a="chide" data-v="${c.id}" aria-label="Anzeigen"></button><div class="lb tap" data-a="cal" data-v="${c.id}"><div>${esc(c.name)}</div>${n > 1 ? `<div class="xs mut">Gemeinsam mit ${esc((S.mem[c.id] || []).filter(m => m.user_id !== CL.uid).map(m => m.name || 'jemandem').join(', '))}</div>` : c.kind === 'own' ? '<div class="xs mut">Nur für dich</div>' : ''}</div><button class="ib" data-a="cal" data-v="${c.id}" aria-label="Bearbeiten"><span class="chev"></span></button></div>`; };
     const x = xRow;
     return ['sh full', shHead('Kalender', '', closeL()) + `<div class="grp">${cs.map(row).join('')}</div>
+      ${hhRow()}
       <button class="btn" data-a="newcal">Neuer Kalender</button>
       <button class="btn2" data-a="joinx">Mit Code beitreten</button>
       <p class="hint" style="margin:0 4px 14px">Gemeinsamer Kalender: Kalender anlegen, „Person einladen“ antippen und den Code schicken. Ihr seht dann beide alle Termine darin und könnt sie ändern.</p>
