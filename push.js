@@ -81,6 +81,7 @@ async function puPlan(force) {
     if (items.length >= 500) break;
   }
   try { items.push(...(await xPlanItems(now))); } catch (e) { console.warn(e); }
+  try { items.push(...costPlan(now)); } catch (e) { console.warn(e); }
   const h = JSON.stringify(items), last = localStorage.getItem('lune-pph') || '', lt = +localStorage.getItem('lune-ppt') || 0;
   if (!force && h.length + ':' + hashS(h) === last && Date.now() - lt < 12 * 36e5) return;
   clearTimeout(PPT);

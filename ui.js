@@ -41,7 +41,7 @@ function header() {
     <button class="ib" data-a="news" aria-label="Nachrichten">${ICO.news}</button>
     <button class="ib" data-a="cals" aria-label="Kalender">${ICO.cal}</button>
     <button class="ib" data-a="set" aria-label="Einstellungen">${ICO.set}</button></div>${kwT}
-    <div class="seg">${[['m', 'Monat'], ['w', 'Woche'], ['d', 'Tag'], ['l', 'Liste']].map(([k, n]) => `<button class="${U.v === k ? 'on' : ''}" data-a="view" data-v="${k}">${n}</button>`).join('')}</div>${sub}</div>`;
+    <div class="seg">${[['m', 'Monat'], ['w', 'Woche'], ['d', 'Tag'], ['l', 'Liste']].map(([k, n]) => `<button class="${U.v === k ? 'on' : ''}" data-a="view" data-v="${k}">${n}</button>`).join('')}</div>${costBar()}${sub}</div>`;
 }
 
 /* ---------- Monat ---------- */
@@ -193,7 +193,7 @@ const SH = {
     if (d.al != null && d.al !== -1) rows += `<div class="kv"><span class="k">Erinnerung</span>${esc(alText(d.al, d.ad))}</div>`;
     if (mem.length > 1 && e.cb) rows += `<div class="kv"><span class="k">Eingetragen</span>von ${esc(nm(e.cb))}${e.ub && e.ub !== e.cb ? ', zuletzt geändert von ' + esc(nm(e.ub)) : ''}</div>`;
     return ['sh half det', shHead('', '', closeL()) + `<h1>${esc(o.t)}</h1><p class="when">${esc(whenText(o))}</p>
-      <div class="grp">${rows}</div>${d.note ? `<div class="grp"><div class="kv note">${esc(d.note)}</div></div>` : ''}${evMore(o)}
+      <div class="grp">${rows}</div>${costView(o)}${d.note ? `<div class="grp"><div class="kv note">${esc(d.note)}</div></div>` : ''}${evMore(o)}
       <button class="btn" data-a="edit">Bearbeiten</button><button class="btn2" data-a="dup">Duplizieren</button><button class="btn2 red" data-a="del">Termin löschen</button>`];
   },
   scope(s) {
@@ -316,6 +316,7 @@ function edForm() {
    ${rr.f ? `<div class="row"><span class="lb">Endet</span><select id="ere" data-c="ere"><option value="">Nie</option><option value="u" ${rr.u ? 'selected' : ''}>Am Datum</option></select>${rr.u ? `<input type="date" id="eru" value="${rr.u}">` : ''}</div>` : ''}</div>
    <div class="grp"><div class="row" style="border:0;padding-bottom:0"><span class="lb sm mut">Kalender</span></div><div class="chips">${cs.map(c => `<button class="chip${c.id === E.cal ? ' on' : ''}" data-a="ecal" data-v="${c.id}"><span class="dot" style="background:${c.color};width:10px;height:10px"></span>${esc(c.name)}</button>`).join('')}</div></div>
    <div class="grp"><div class="row"><span class="lb">Erinnerung</span><select id="eal">${(ad ? ALA : ALT).map(([v, n]) => `<option value="${v}" ${d.al === v ? 'selected' : ''}>${n}</option>`).join('')}</select></div></div>
+   ${costEd(d)}
    ${ckEd(d)}
    <div class="grp"><div class="row"><textarea id="en" placeholder="Notizen" maxlength="4000">${esc(d.note)}</textarea></div></div>
    <button class="btn" data-a="esave">${E.id ? 'Speichern' : 'Hinzufügen'}</button>`;
@@ -324,7 +325,7 @@ function edForm() {
 function edRead() {
   const E = U.ed; if (!E || !$('#et')) return;
   const d = E.d, v = id => ($(id) || {}).value;
-  d.t = v('#et') || ''; if ($('#el')) d.loc = v('#el') || ''; d.note = v('#en') || ''; ckRead(d);
+  d.t = v('#et') || ''; if ($('#el')) d.loc = v('#el') || ''; d.note = v('#en') || ''; ckRead(d); costRead(d);
   if (d.bd && $('#eby')) { const y = +v('#eby'); d.bd = { y: y >= 1900 && y <= new Date().getFullYear() ? y : 0 }; }
   const sd = v('#esd') || d.s.slice(0, 10), ed = v('#eed') || sd;
   if (d.ad) { d.s = sd; d.e = ed; } else { d.s = sd + 'T' + (v('#est') || '09:00'); d.e = ed + 'T' + (v('#eet') || v('#est') || '10:00'); }
@@ -410,7 +411,8 @@ function legalHtml() {
   <h3>10. Kommentare und Fotos</h3><p>Kommentare und Fotos an Terminen in gemeinsamen Kalendern werden in deinem Konto bei Supabase gespeichert und sind für alle Personen des Kalenders sichtbar. Fotos werden vorher auf dem Gerät verkleinert. Eigene Kommentare kannst du jederzeit löschen; wird der Kalender gelöscht, verschwinden auch sie.</p>
   <h3>11. Nachrichten</h3><p>Die Nachrichten ruft die Lune-Funktion bei Supabase von den gewählten Quellen (RSS-Feeds, z. B. tagesschau.de) ab und gibt Titel, Kurztext und Link weiter. Dabei wird nichts über dich an die Nachrichtenseiten gesendet. Erst wenn du eine Meldung antippst, öffnet sich die Seite des Anbieters mit dessen eigenen Datenschutzregeln.</p>
   <h3>12. Übernahme aus TimeTree</h3><p>Wenn du „Aus TimeTree übernehmen“ nutzt, gehen deine E-Mail und dein Passwort von TimeTree einmal über die Lune-Funktion bei Supabase an TimeTree (timetreeapp.com). Lune holt damit deine Kalender und Termine und meldet sich danach wieder ab. Das Passwort wird nicht gespeichert und nicht protokolliert. Die Termine landen danach wie selbst eingetragene in deinen Kalendern.</p>
-  <h3>13. Löschen</h3><p>Abmelden lässt die Daten auf dem Gerät. Dein Konto löschst du in armoire unter Konto; dabei werden auch deine Kalender und Termine gelöscht. Termine, die du in gemeinsamen Kalendern anderer eingetragen hast, bleiben dort ohne deinen Namen.</p>
+  <h3>13. Kosten am Termin</h3><p>Voraussichtliche Kosten und deine Antwort, ob das Geld ausgegeben wurde, sind nur für dich: Sie stehen in deinen Einstellungen, nicht im Termin, und Personen in gemeinsamen Kalendern sehen sie nicht. Lune gibt sie in deinem eigenen Konto an Livre weiter, damit Livre sie einrechnet.</p>
+  <h3>14. Löschen</h3><p>Abmelden lässt die Daten auf dem Gerät. Dein Konto löschst du in armoire unter Konto; dabei werden auch deine Kalender und Termine gelöscht. Termine, die du in gemeinsamen Kalendern anderer eingetragen hast, bleiben dort ohne deinen Namen.</p>
   <p class="xs mut" style="margin-top:18px">Kein Rechtsrat. Stand Dezember 2026.</p>`;
 }
 
@@ -428,8 +430,8 @@ function findOcc(key, k) {
   return dayOcc(k).find(o => o.key === key) || (S.ev[id] && occ(addD(pd(k), -400), addD(pd(k), 2)).find(o => o.key === key));
 }
 const touchEv = e => { const t = Date.now(); M.dirty[e.id] = t; if (e.d) e.d.m = t; }; // m = Zeit der Änderung (für Konflikte)
-function evSave(e) { S.ev[e.id] = e; touchEv(e); save(); cloudDirty(); }
-function evDel(e) { e.del = 1; touchEv(e); if (!CL.uid) delete S.ev[e.id]; save(); cloudDirty(); }
+function evSave(e) { costTake(e); S.ev[e.id] = e; touchEv(e); save(); cloudDirty(); }
+function evDel(e) { costDrop(e.id); e.del = 1; touchEv(e); if (!CL.uid) delete S.ev[e.id]; save(); cloudDirty(); }
 Object.assign(H, {
   view(v) { U.v = v; S.set.view = v; if (v === 'w') U.cur = pd(U.sel); if (v === 'd') U.cur = pd(U.sel); if (v === 'm') U.cur = pd(U.sel); U.scrollT = 1; save(); scrollTo(0, 0); render(); },
   today() { U.sel = dk(); U.cur = new Date(); U.scrollT = 1; scrollTo(0, 0); render(); },

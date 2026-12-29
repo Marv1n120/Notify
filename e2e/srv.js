@@ -2,14 +2,14 @@
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..');
 const TYPES = { html: 'text/html', js: 'text/javascript', json: 'application/json', png: 'image/png', svg: 'image/svg+xml' };
-const DB = { users: {}, t: 0, offline: 0, noKal: 0, T: { kal_cals: [], kal_members: [], kal_events: [], kal_invites: [], kal_prefs: [], kal_comments: [], lumi_records: [], records: [] } };
+const DB = { users: {}, t: 0, offline: 0, noKal: 0, T: { kal_cals: [], kal_members: [], kal_events: [], kal_invites: [], kal_prefs: [], kal_comments: [], lumi_records: [], records: [], fixum_records: [] } };
 function tick() { DB.t = Math.max(DB.t + 1, Date.now()); return new Date(DB.t).toISOString(); }
 const isMem = (uid, cal) => DB.T.kal_members.some(m => m.cal_id === cal && m.user_id === uid);
 const ERR = m => ({ data: null, error: { message: m } });
 function canSee(t, r, uid) {
   if (t === 'kal_cals') return r.owner === uid || isMem(uid, r.id);
   if (t === 'kal_members' || t === 'kal_events' || t === 'kal_comments') return isMem(uid, r.cal_id);
-  if (t === 'kal_prefs' || t === 'lumi_records' || t === 'records') return r.user_id === uid;
+  if (t === 'kal_prefs' || t === 'lumi_records' || t === 'records' || t === 'fixum_records') return r.user_id === uid;
   return false;
 }
 function db(b) {
@@ -39,6 +39,9 @@ function db(b) {
         if (!isMem(uid, row.cal_id)) return ERR('new row violates row-level security policy');
         if (!x) T.push(x = { id: row.id, created_by: uid });
         Object.assign(x, { cal_id: row.cal_id, data: row.data, deleted: !!row.deleted, updated_by: uid, updated_at: tick() }); out.push(x);
+      } else if (b.t === 'fixum_records') {
+        if (DB.noFixum) return ERR('relation "public.fixum_records" does not exist');
+        let x = T.find(r => r.user_id === uid && r.k === row.k); if (!x) T.push(x = { user_id: uid, k: row.k }); Object.assign(x, { data: row.data, deleted: !!row.deleted, updated_at: tick() }); out.push(x);
       } else if (b.t === 'kal_prefs') {
         let x = T.find(r => r.user_id === uid); if (!x) T.push(x = { user_id: uid }); Object.assign(x, { data: row.data, updated_at: tick() }); out.push(x);
       }

@@ -185,7 +185,7 @@ async function cSync() {
     fixS(); // persönlicher Kalender vorhanden, Standardkalender gültig
     await saveM(); save();
     CL.last = Date.now();
-    extPull();
+    extPull(); lvSync();
     if (freshOk.length) puNew(freshOk);
     puPlan(); if (!PU.key) puInit();
   } catch (e) {

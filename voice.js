@@ -41,6 +41,7 @@ function spSplit(text) {
 
 // einen Termin verstehen; ctx: { now, date (vom Satz davor), cals }
 function spOne(seg, ctx) {
+  const seg0 = seg, cx = spCost(seg); seg = cx.s;
   const now = ctx.now || new Date(), today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   // Zahlwörter vor Zeitangaben in Ziffern
   let O = seg.replace(spR(`\\b(um|halb|nach|vor|bis|in|ab|gegen|für|viertel nach|viertel vor|dreiviertel)\\s+(${SPNUMR})\\e`, 'giu'), (m, a, b) => a + ' ' + SPNUM[b.toLowerCase()])
@@ -48,7 +49,7 @@ function spOne(seg, ctx) {
   O = O.replace(spR('\\bzum beispiel\\e|\\bkeine ahnung\\e|\\bso ungefähr\\e|\\bungefähr\\e|\\bca\\.?\\s', 'giu'), ' ');
   const L = O.toLowerCase(), cutA = [];
   const cut = (src) => { const m = spR(src).exec(L); if (!m) return null; cutA.push([m.index, m.index + m[0].length]); return m; };
-  const r = { said: seg.trim(), t: '', ad: 0, date: null, h: null, mi: 0, eh: null, emi: 0, dur: null, rr: null, al: undefined, loc: '', who: '', cal: '', end: null };
+  const r = { cost: cx.a, said: seg0.trim(), t: '', ad: 0, date: null, h: null, mi: 0, eh: null, emi: 0, dur: null, rr: null, al: undefined, loc: '', who: '', cal: '', end: null };
   // Erinnerung
   let m = cut('\\b(?:und\\s+)?(?:bitte\\s+)?erinner(?:e|n|t)?\\s+mich\\s*(?:(\\d+(?:,\\d)?|eine?n?|halbe?|zwei|drei)\\s*(minuten?|min|stunden?|std|tagen?|tag|woche)\\s*)?(?:vorher|davor|zuvor|früher)?');
   if (m) { const n = m[1] ? (/halb/i.test(m[1]) ? .5 : spNum(m[1]) ?? 1) : null, u = m[2] || ''; r.al = n == null ? undefined : Math.round(n * (/^min/.test(u) ? 1 : /^st/.test(u) ? 60 : /^tag/.test(u) ? 1440 : 10080)); if (r.al === undefined) r.al = 'def'; }
@@ -202,7 +203,7 @@ function spParse(text, ctx = {}) {
   for (const seg of spSplit(text)) {
     const r = spOne(seg, c2), p = raw[raw.length - 1];
     if (!r.t && p && !p.date && p.h == null && (r.date || r.h != null)) raw[raw.length - 1] = spOne(p.said + ' ' + seg, c2);
-    else if (!r.t && r.tasks.length && p && !r.date && r.h == null) p.tasks = [...new Set(p.tasks.concat(r.tasks))];
+    else if (!r.t && (r.tasks.length || r.cost) && p && !r.date && r.h == null) { p.tasks = [...new Set(p.tasks.concat(r.tasks))]; if (r.cost) p.cost = r.cost; }
     else raw.push(r);
   }
   const out = []; let last = null;
@@ -233,6 +234,7 @@ function spDraft(r, ctx) {
   }
   if (d.rr && d.rr.f === 'w' && !d.rr.wd.length) d.rr.wd = [wdi(pd(d.s))];
   spBday(d, r, ctx);
+  if (r.cost) d.cost = r.cost;
   if (r.tasks && r.tasks.length) { const have = new Set((d.ck || []).map(x => x.t.toLowerCase())); d.ck = (d.ck || []).concat(r.tasks.filter(t => !have.has(t.toLowerCase())).map(t => ({ i: Math.random().toString(36).slice(2, 10), t }))); }
   return { d, cal: spCal(r, ctx), noDate: r.noDate, noTime: !d.ad ? 0 : (r.h == null && !r.ad && !r.end ? 1 : 0), said: r.said, who: r.who };
 }
@@ -324,7 +326,7 @@ function spList() {
   const rows = its.map((it, i) => {
     const c = S.cals[it.cal] || ownCal(), d = it.d;
     const warn = it.noDate ? 'Kein Datum gehört, steht auf heute. Zum Ändern antippen.' : it.noTime ? 'Keine Uhrzeit gehört, ganztägig.' : '';
-    return `<div class="vc"><span class="cb" style="background:${c.color}"></span><div class="tx tap" data-a="sped" data-v="${i}"><b>${esc(d.bd ? 'Geburtstag ' + d.t + (d.bd.y ? ' (' + (pd(d.s).getFullYear() - d.bd.y) + ')' : '') : d.t)}</b><span>${esc(spWhen(d))}</span>${d.loc ? `<span>${esc(d.loc)}</span>` : ''}${(d.ck || []).length ? `<span>Zu erledigen: ${esc(d.ck.map(x => x.t).join(', '))}</span>` : ''}${warn ? `<span class="wn">${esc(warn)}</span>` : ''}
+    return `<div class="vc"><span class="cb" style="background:${c.color}"></span><div class="tx tap" data-a="sped" data-v="${i}"><b>${esc(d.bd ? 'Geburtstag ' + d.t + (d.bd.y ? ' (' + (pd(d.s).getFullYear() - d.bd.y) + ')' : '') : d.t)}</b><span>${esc(spWhen(d))}</span>${d.loc ? `<span>${esc(d.loc)}</span>` : ''}${d.cost ? `<span>Kosten: ${esc(eurF(d.cost))}</span>` : ''}${(d.ck || []).length ? `<span>Zu erledigen: ${esc(d.ck.map(x => x.t).join(', '))}</span>` : ''}${warn ? `<span class="wn">${esc(warn)}</span>` : ''}
       <span class="vcal">${Object.keys(S.cals).length > 1 ? `<button class="chip" data-a="spcal" data-v="${i}"><span class="dot" style="background:${c.color};width:10px;height:10px"></span>${esc(c.name)}</button>` : ''}<button class="chip" data-a="sped" data-v="${i}">Ändern</button></span></div>
       <button class="ib" data-a="spdel" data-v="${i}" aria-label="Entfernen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
   }).join('');
