@@ -162,7 +162,9 @@ function occOf(e, from, to) {
 }
 function rrText(rr) {
   if (!rr || !rr.f) return 'Nie';
-  let t = rr.f === 'd' ? 'Täglich' : rr.f === 'w' ? (rr.i === 2 ? 'Alle 2 Wochen' : 'Wöchentlich') : rr.f === 'm' ? 'Monatlich' : 'Jährlich';
+  let t = rr.f === 'd' ? 'Täglich' : rr.f === 'w' ? (rr.i > 1 ? 'Alle ' + rr.i + ' Wochen' : 'Wöchentlich') : rr.f === 'm' ? (rr.i > 1 ? 'Alle ' + rr.i + ' Monate' : 'Monatlich') : 'Jährlich';
+  if (rr.f === 'd' && rr.i > 1) t = 'Alle ' + rr.i + ' Tage';
+  if (rr.f === 'w' && rr.wd && rr.wd.length === 1 && rr.i > 1) t += ', ' + WD[rr.wd[0]].toLowerCase() + 's';
   if (rr.f === 'w' && rr.wd && rr.wd.length > 1) t += ' am ' + rr.wd.slice().sort().map(w => WD2[w]).join(', ');
   if (rr.u) t += ', bis ' + fmtD(pd(rr.u), true);
   return t;

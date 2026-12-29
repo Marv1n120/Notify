@@ -62,7 +62,9 @@ function spOne(seg, ctx) {
   m = cut(`\\b(jeden|jede|jedes)\\s+(tag|morgen|abend|woche|monat|jahr|${SPWDR})\\e`);
   if (m) { const w = m[2]; if (SPWD[w] != null) { r.rr = { f: 'w', i: 1, wd: [SPWD[w]], u: '' }; r.wdx = SPWD[w]; } else r.rr = { f: /tag|morgen|abend/.test(w) ? 'd' : w === 'woche' ? 'w' : w === 'monat' ? 'm' : 'y', i: 1, wd: [], u: '' }; if (w === 'morgen') r.pod = 'morgens'; if (w === 'abend') r.pod = 'abends'; }
   m = cut('\\b(täglich|wöchentlich|monatlich|jährlich)\\e'); if (m) r.rr = { f: { täglich: 'd', wöchentlich: 'w', monatlich: 'm', jährlich: 'y' }[m[1]], i: 1, wd: [], u: '' };
-  m = cut('\\balle\\s+(2|zwei)\\s+wochen\\e'); if (m) r.rr = { f: 'w', i: 2, wd: [], u: '' };
+  m = cut(`\\b(?:alle|jede|jeden|jedes)\\s+(\\d{1,2}|${SPNUMR}|zweite[nr]?|dritte[nr]?|vierte[nr]?)\\s+(tage?|wochen?|monate?)\\e`);
+  if (m) { const n = { zweite: 2, dritte: 3, vierte: 4 }[m[1].replace(/[nr]$/, '')] || spNum(m[1]) || 1, u = m[2]; r.rr = { f: /^tag/.test(u) ? 'd' : /^woch/.test(u) ? 'w' : 'm', i: Math.max(1, Math.min(52, Math.round(n))), wd: [], u: '' }; }
+  if (!m && (m = cut('\\b(?:alle\\s+(?:halbe(?:n|s)?\\s+jahr|sechs\\s+monate)|halbjährlich)\\e'))) r.rr = { f: 'm', i: 6, wd: [], u: '' };
   if (cut('\\b(?:ganztägig|den ganzen tag|ganzen tag)\\e')) r.ad = 1;
   // Zeitraum über mehrere Tage: vom 3. bis 10. August
   m = cut(`\\bvom\\s+(\\d{1,2})\\.?\\s*(?:(${SPMONR})\\.?\\s+)?bis\\s+(?:zum\\s+)?(\\d{1,2})\\.?\\s*(${SPMONR})?\\.?(?:\\s+(\\d{4}))?`);
@@ -236,7 +238,8 @@ function spDraft(r, ctx) {
   spBday(d, r, ctx);
   if (r.cost) d.cost = r.cost;
   if (r.tasks && r.tasks.length) { const have = new Set((d.ck || []).map(x => x.t.toLowerCase())); d.ck = (d.ck || []).concat(r.tasks.filter(t => !have.has(t.toLowerCase())).map(t => ({ i: Math.random().toString(36).slice(2, 10), t }))); }
-  return { d, cal: spCal(r, ctx), noDate: r.noDate, noTime: !d.ad ? 0 : (r.h == null && !r.ad && !r.end ? 1 : 0), said: r.said, who: r.who };
+  const fx = d.rr && !d.bd && r.noDate && r.wdx == null && (d.rr.f === 'w' || d.rr.f === 'm') ? 1 : 0;
+  return { d, cal: spCal(r, ctx), fx, noDate: fx ? 0 : r.noDate, noTime: !d.ad ? 0 : (r.h == null && !r.ad && !r.end ? 1 : 0), said: r.said, who: r.who };
 }
 // Geburtstag: "Lisa hat am 3. Mai Geburtstag", "Geburtstag von Tom …", "Ben wird am 4. Juli 30" → jährlich, mit Checkliste
 const SPFAM = /^(oma|opa|mama|papa|tante|onkel|schwester|bruder|cousine|cousin)s$/i;
@@ -320,13 +323,29 @@ function spRefresh() {
   const n = $('#vlst'); if (n) n.innerHTML = spList();
 }
 function spWhen(d) { const o = { s: pdt(d.s), en: d.ad ? addD(pd(d.e), 1) : pdt(d.e), ad: d.ad }; return whenText(o) + (d.rr && d.rr.f ? ' · ' + rrText(d.rr) : ''); }
+// "alle 3 Wochen zum Friseur": wann es am besten passt, unter der Woche oder am Wochenende; der Abstand bleibt gleich
+function spFxDay(it, wk, wd, now) {
+  const d = it.d, base = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (wd == null) { wd = wk === 'we' ? 5 : null; if (wd == null) { let x = addD(base, 1); while (wdi(x) > 4) x = addD(x, 1); wd = wdi(x); } }
+  let x = addD(base, 1); while (wdi(x) !== wd) x = addD(x, 1);
+  if (d.rr.f === 'm') d.rr = { f: 'w', i: Math.min(52, d.rr.i * 4), wd: [], u: d.rr.u || '' };
+  d.rr.wd = [wd];
+  const span = Math.round((pd(d.e.slice(0, 10)) - pd(d.s.slice(0, 10))) / 864e5), ds = dk(x), de = dk(addD(x, span));
+  if (d.ad) { d.s = ds; d.e = de; } else { d.s = ds + d.s.slice(10); d.e = de + d.e.slice(10); }
+  it.wk = wk; it.wd = wd;
+}
+function spFxRow(it, i) {
+  const ch = (a, v, l, on) => `<button class="chip${on ? ' on' : ''}" data-a="${a}" data-v="${i}|${v}">${l}</button>`;
+  const days = it.wk === 'we' ? [5, 6] : it.wk === 'wt' ? [0, 1, 2, 3, 4] : [];
+  return `<span class="vfx"><b class="sm">Lieber unter der Woche oder am Wochenende?</b><span class="vch">${ch('spwk', 'wt', 'Unter der Woche', it.wk === 'wt')}${ch('spwk', 'we', 'Am Wochenende', it.wk === 'we')}</span>${days.length ? `<span class="vch">${days.map(w => ch('spwd', w, WD2[w], it.wd === w)).join('')}</span>` : ''}</span>`;
+}
 function spList() {
   const V = U.vs || {}, its = V.items || [];
   if (!its.length) return V.t ? '<p class="sm mut" style="margin:4px 4px 14px">Noch kein Termin erkannt. Sag zum Beispiel „Am 11. Februar um 20 Uhr Kino in Lingen mit Lisa“.</p>' : '';
   const rows = its.map((it, i) => {
     const c = S.cals[it.cal] || ownCal(), d = it.d;
-    const warn = it.noDate ? 'Kein Datum gehört, steht auf heute. Zum Ändern antippen.' : it.noTime ? 'Keine Uhrzeit gehört, ganztägig.' : '';
-    return `<div class="vc"><span class="cb" style="background:${c.color}"></span><div class="tx tap" data-a="sped" data-v="${i}"><b>${esc(d.bd ? 'Geburtstag ' + d.t + (d.bd.y ? ' (' + (pd(d.s).getFullYear() - d.bd.y) + ')' : '') : d.t)}</b><span>${esc(spWhen(d))}</span>${d.loc ? `<span>${esc(d.loc)}</span>` : ''}${d.cost ? `<span>Kosten: ${esc(eurF(d.cost))}</span>` : ''}${(d.ck || []).length ? `<span>Zu erledigen: ${esc(d.ck.map(x => x.t).join(', '))}</span>` : ''}${warn ? `<span class="wn">${esc(warn)}</span>` : ''}
+    const warn = it.noDate ? 'Kein Datum gehört, steht auf heute. Zum Ändern antippen.' : it.noTime && !it.fx ? 'Keine Uhrzeit gehört, ganztägig.' : '';
+    return `<div class="vc"><span class="cb" style="background:${c.color}"></span><div class="tx tap" data-a="sped" data-v="${i}"><b>${esc(d.bd ? 'Geburtstag ' + d.t + (d.bd.y ? ' (' + (pd(d.s).getFullYear() - d.bd.y) + ')' : '') : d.t)}</b><span>${esc(spWhen(d))}</span>${d.loc ? `<span>${esc(d.loc)}</span>` : ''}${d.cost ? `<span>Kosten: ${esc(eurF(d.cost))}</span>` : ''}${(d.ck || []).length ? `<span>Zu erledigen: ${esc(d.ck.map(x => x.t).join(', '))}</span>` : ''}${warn ? `<span class="wn">${esc(warn)}</span>` : ''}${it.fx ? spFxRow(it, i) : ''}
       <span class="vcal">${Object.keys(S.cals).length > 1 ? `<button class="chip" data-a="spcal" data-v="${i}"><span class="dot" style="background:${c.color};width:10px;height:10px"></span>${esc(c.name)}</button>` : ''}<button class="chip" data-a="sped" data-v="${i}">Ändern</button></span></div>
       <button class="ib" data-a="spdel" data-v="${i}" aria-label="Entfernen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>`;
   }).join('');
@@ -346,6 +365,8 @@ Object.assign(H, {
   spo() { U.vs = { t: '', items: [], rec: 0, err: '' }; openSh({ t: 'voice' }); if (spSR()) spStart(); else setTimeout(() => H.spkb(), 80); },
   sprec() { spStart(); },
   spkb() { if (SPREC) spDone(SPREC); const t = $('#vtx'); if (t) { t.focus(); const n = t.value.length; t.setSelectionRange(n, n); } },
+  spwk(v) { const [i, wk] = v.split('|'), it = U.vs.items[+i]; if (!it) return; spFxDay(it, wk, null, new Date()); it.hand = 1; const n = $('#vlst'); if (n) n.innerHTML = spList(); },
+  spwd(v) { const [i, w] = v.split('|'), it = U.vs.items[+i]; if (!it) return; spFxDay(it, it.wk, +w, new Date()); it.hand = 1; const n = $('#vlst'); if (n) n.innerHTML = spList(); },
   spdel(i) { U.vs.items.splice(+i, 1); const n = $('#vlst'); if (n) n.innerHTML = spList(); },
   spcal(i) { const it = U.vs.items[+i], ids = Object.keys(S.cals); it.cal = ids[(ids.indexOf(it.cal) + 1) % ids.length]; it.hand = 1; const n = $('#vlst'); if (n) n.innerHTML = spList(); },
   sped(i) { if (SPREC) spDone(SPREC); const it = U.vs.items[+i]; if (!it) return; U.ed = { id: null, cal: it.cal, d: clone(it.d), vi: +i }; openSh({ t: 'ed' }); },

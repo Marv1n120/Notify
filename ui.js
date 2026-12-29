@@ -301,7 +301,8 @@ function newDraft(k, hour) {
 function edForm() {
   const E = U.ed, d = E.d, ad = d.ad, rr = d.rr || {};
   const sd = d.s.slice(0, 10), ed = (d.e || d.s).slice(0, 10), st = ad ? '' : d.s.slice(11, 16), et = ad ? '' : (d.e || d.s).slice(11, 16);
-  const rv = !rr.f ? '' : rr.f === 'w' && rr.i === 2 ? 'w2' : rr.f;
+  const rv = !rr.f ? '' : rr.f === 'w' && rr.i > 1 ? 'w' + rr.i : rr.f === 'm' && rr.i > 1 ? 'm' + rr.i : rr.f === 'd' && rr.i > 1 ? 'd' + rr.i : rr.f, RVO = [['', 'Nie'], ['d', 'Täglich'], ['w', 'Wöchentlich'], ['w2', 'Alle 2 Wochen'], ['w3', 'Alle 3 Wochen'], ['w4', 'Alle 4 Wochen'], ['w6', 'Alle 6 Wochen'], ['m', 'Monatlich'], ['m3', 'Alle 3 Monate'], ['m6', 'Alle 6 Monate'], ['y', 'Jährlich']];
+  if (!RVO.some(o => o[0] === rv)) RVO.splice(RVO.length - 1, 0, [rv, rrText(rr).split(',')[0]]);
   const cs = Object.values(S.cals);
   return shHead(E.id ? 'Termin bearbeiten' : 'Neuer Termin', `<button class="lk" data-a="shx">Abbrechen</button>`, `<button class="lk r" data-a="esave">${E.id ? 'Fertig' : 'Hinzufügen'}</button>`) + `
    <div class="grp"><div class="row"><input id="et" value="${esc(d.t)}" placeholder="${d.bd ? 'Wer hat Geburtstag? z. B. Lisa' : 'Titel'}" maxlength="120" autocomplete="off" enterkeyhint="done"></div>
@@ -311,7 +312,7 @@ function edForm() {
    <div class="row"><span class="lb">Beginn</span><input type="date" id="esd" value="${sd}" data-c="estart">${ad ? '' : `<input type="time" id="est" value="${st}" data-c="estart">`}</div>
    <div class="row"><span class="lb">Ende</span><input type="date" id="eed" value="${ed}">${ad ? '' : `<input type="time" id="eet" value="${et}">`}</div></div>
    ${U.err ? `<div class="err">${esc(U.err)}</div>` : ''}
-   <div class="grp"><div class="row"><span class="lb">Wiederholen</span><select id="err" data-c="err"><option value="">Nie</option><option value="d" ${rv === 'd' ? 'selected' : ''}>Täglich</option><option value="w" ${rv === 'w' ? 'selected' : ''}>Wöchentlich</option><option value="w2" ${rv === 'w2' ? 'selected' : ''}>Alle 2 Wochen</option><option value="m" ${rv === 'm' ? 'selected' : ''}>Monatlich</option><option value="y" ${rv === 'y' ? 'selected' : ''}>Jährlich</option></select></div>
+   <div class="grp"><div class="row"><span class="lb">Wiederholen</span><select id="err" data-c="err">${RVO.map(([v, l]) => `<option value="${v}" ${rv === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
    ${rr.f === 'w' ? `<div class="wdc">${WD2.map((w, i) => `<button class="${(rr.wd && rr.wd.length ? rr.wd : [wdi(pd(sd))]).includes(i) ? 'on' : ''}" data-a="ewd" data-v="${i}">${w}</button>`).join('')}</div>` : ''}
    ${rr.f ? `<div class="row"><span class="lb">Endet</span><select id="ere" data-c="ere"><option value="">Nie</option><option value="u" ${rr.u ? 'selected' : ''}>Am Datum</option></select>${rr.u ? `<input type="date" id="eru" value="${rr.u}">` : ''}</div>` : ''}</div>
    <div class="grp"><div class="row" style="border:0;padding-bottom:0"><span class="lb sm mut">Kalender</span></div><div class="chips">${cs.map(c => `<button class="chip${c.id === E.cal ? ' on' : ''}" data-a="ecal" data-v="${c.id}"><span class="dot" style="background:${c.color};width:10px;height:10px"></span>${esc(c.name)}</button>`).join('')}</div></div>
@@ -527,7 +528,7 @@ const CH = {
     const d = U.ed.d, dur = pdt(d.e) - pdt(d.s); edRead(); const s = pdt(d.s), e = new Date(+s + Math.max(0, dur));
     if (d.ad) { $('#eed').value = dk(e); d.e = dk(e); } else { $('#eed').value = dk(e); $('#eet').value = tk(e); d.e = dk(e) + 'T' + tk(e); }
   },
-  err(el) { edRead(); const v = el.value; U.ed.d.rr = v ? { f: v === 'w2' ? 'w' : v, i: v === 'w2' ? 2 : 1, wd: [], u: (U.ed.d.rr || {}).u || '' } : null; shKeep(); },
+  err(el) { edRead(); const v = el.value; U.ed.d.rr = v ? { f: v[0], i: +v.slice(1) || 1, wd: [], u: (U.ed.d.rr || {}).u || '' } : null; shKeep(); },
   ere(el) { edRead(); shKeep(); },
   cname(el) { const c = S.cals[el.dataset.v]; if (!c) return; c.name = el.value.trim() || 'Kalender'; M.cdirty[c.id] = Date.now(); save(); cloudDirty(); },
   name(el) { S.name = el.value.trim(); save(); prefsDirty(); cNameSync(); },
