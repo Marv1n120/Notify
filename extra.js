@@ -231,9 +231,9 @@ const minTxt = m => m < 60 ? m + ' Min.' : Math.floor(m / 60) + ' Std.' + (m % 6
 /* ---------- Mehr am Termin: Wetter, Fahrzeit, Outfit (asynchron nachgeladen) ---------- */
 function evMore(o) {
   const e = o.ev; if (!e) return '';
-  const days = dayDiff(new Date(), o.s), soon = o.en > new Date() && days <= 15;
+  const days = dayDiff(new Date(), o.s), soon = o.en > new Date() && days <= 15 && !e.d.hh; // Haushalt: kein Wetter, kein Outfit
   setTimeout(() => evFill(o), 0);
-  return bdLine(o) + ckView(o) + (soon && S.set.wx !== 0 ? `<div class="grp" id="evx" data-k="${esc(o.key)}"><div class="kv"><span class="k">Wetter</span><span class="mut">Wird geladen …</span></div></div>` : '') + outfitHint(o) + cmView(o);
+  return bdLine(o) + ckView(o) + (soon && S.set.wx !== 0 ? `<div class="grp" id="evx" data-k="${esc(o.key)}"><div class="kv"><span class="k">Wetter</span><span class="mut">Wird geladen …</span></div></div>` : '') + (e.d.hh ? '' : outfitHint(o)) + cmView(o);
 }
 async function evFill(o) {
   const box = $('#evx'); if (!box || box.dataset.k !== o.key) return;
@@ -364,7 +364,7 @@ async function xPlanItems(now) {
   }
   // offene Checkliste: Geburtstag eine Woche vorher, sonst am Abend davor (18 Uhr)
   for (const o of occ(addD(now, -1), addD(now, 31))) {
-    if (!o.ev || !own(o)) continue; const op = ckOpen(o.ev, dk(o.s)); if (!op.length) continue;
+    if (!o.ev || o.ev.d.hh || !own(o)) continue; const op = ckOpen(o.ev, dk(o.s)); if (!op.length) continue;
     const bd = !!o.ev.d.bd, at = addD(pd(dk(o.s)), bd ? -7 : -1); at.setHours(18, 0, 0, 0); if (at <= now) continue;
     out.push({ k: 'ck|' + o.key, at: at.toISOString(), t: (bd ? 'In einer Woche: ' : 'Morgen: ') + evTitle(o.ev, o.s), b: 'Noch offen: ' + op.map(x => x.t).join(', ').slice(0, 170), u: '?d=' + dk(o.s) });
   }

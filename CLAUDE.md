@@ -4,7 +4,7 @@ Besitzer: Marvin, für sich und seine Freundin. Repository `Marv1n120/notify` (A
 
 ## Technik
 - Kein Build. `index.html` (HTML + CSS), Skripte `core.js` (Zustand, IndexedDB, Datum, Feiertage, Wiederholungen, Lumi/armoire-Einträge), `ui.js` (Ansichten, Blätter, Handler), `voice.js` (Termine per Sprache), `cloud.js` (Konto, Abgleich, gemeinsame Kalender, Start), `push.js` (Mitteilungen), `extra.js` (Schulferien, Geburtstage, Checklisten, Farbe je Person, Wetter, Fahrzeit, Kommentare, Nachrichten, Import). Gemeinsamer globaler Namensraum: nie zwei Funktionen gleichen Namens (Lehre aus armoire).
-- `config.js` (`LUNE_CONFIG`: Supabase-URL und anon-Key wie Lumi, `apps` Links zu Lumi/armoire, `legal`), `vendor/supabase.js` (2.120.0 UMD), `sw.js` (bei jeder Veröffentlichung `VERSION` hochzählen, jetzt `lune-v13`), Icons aus `icon.svg` per Playwright (seit 25.12.2026 Tagesblatt "DEZ 25" wie Apple: Creme #FBFAF7, DEZ rot #E5484D in Inter SemiBold, 25 in Inter Light #1C1C1E, Schrift als Pfade; fest, ein Homescreen-Icon kann das Datum nicht täglich ändern).
+- `config.js` (`LUNE_CONFIG`: Supabase-URL und anon-Key wie Lumi, `apps` Links zu Lumi/armoire, `legal`), `vendor/supabase.js` (2.120.0 UMD), `sw.js` (bei jeder Veröffentlichung `VERSION` hochzählen, jetzt `lune-v14`), Icons aus `icon.svg` per Playwright (seit 25.12.2026 Tagesblatt "DEZ 25" wie Apple: Creme #FBFAF7, DEZ rot #E5484D in Inter SemiBold, 25 in Inter Light #1C1C1E, Schrift als Pfade; fest, ein Homescreen-Icon kann das Datum nicht täglich ändern).
 - Zustand `S` in IndexedDB (db "lune", store "kv", key "state"), Sync-Meta `M` (key "sync": uid, cur, dirty {Termin-id: Zeit}, cdirty {Kalender-id}, pdirty, known {Kalender ganz geholt}). `fixS()` sorgt für einen persönlichen Kalender und gültigen Standardkalender. `render()` mit try/catch und Fehlerkarte.
 - UI: Event-Delegation `data-a`/`data-v` → `H`, `change` über `data-c` → `CH`. Zustand `U` (v = m/w/d/l, cur, sel, sh = offenes Blatt, ed = Entwurf). Blätter in `SH` (day, ev, scope, ed, cals, cal, join, set, jump, legal), `openSh`, `keepSh` (zeichnet Blatt neu, Scroll bleibt), `edRead()` vor jedem Neuzeichnen des Editors.
 
@@ -94,3 +94,11 @@ Marvin: "Ich gehe jetzt alle 3 Wochen zum Friseur, das kostet 30 Euro" soll die 
 - Ohne Datum und Wochentag (Woche/Monat) ist der Entwurf flexibel (`fx`): Vorschau fragt "Lieber unter der Woche oder am Wochenende?" (`spFxRow`, `spwk`), danach Wochentage zur Wahl (`spwd`, Wochenende Sa/So, Vorschlag Sa; unter der Woche Mo bis Fr, Vorschlag nächster Werktag). `spFxDay` setzt den ersten passenden Tag ab morgen, `rr.wd` = gewählter Tag; Monatlich wird dabei alle 4 Wochen (je Monat × 4), damit der Abstand gleich bleibt. Ohne Antwort bleibt es ab heute. Kosten gelten für jedes Vorkommen (Livre rechnet jedes ein, Frage nach jedem Termin).
 - Editor: Wiederholen hat jetzt Alle 2/3/4/6 Wochen, Alle 3/6 Monate (`RVO`, Werte `w3`, `m6`), andere Abstände erscheinen als eigene Option.
 - Test e2e/flex.js.
+
+## Haushalt (29.12.2026, sw lune-v14)
+Marvin: Haushaltsaufgaben mit Abstand eintragen ("jeden Monat das, alle 3 Tage das"), automatisch im Kalender, aber als "Haushalt" gekennzeichnet, nicht unter Persönlich oder einem gemeinsamen Kalender.
+- `haushalt.js`, Blatt `SH.haus` über Kalender › Haushaltsaufgaben (`hhRow`). Eigener Kalender "Haushalt" (`hhCalMake`, kind cal, grün, id in `S.set.hcal`, sonst über den Namen gefunden), privat, solange niemand eingeladen ist.
+- Je Rhythmus ein ganztägiger Serientermin mit `d.hh = 1`, Aufgaben als Checkliste `d.ck` (Haken je Vorkommen `d.ckd`), Titel "Bad putzen + 2" (`hhTitle`, bleibt bei eigenem Titel stehen). `hhAdd(t, u, n, off)` hängt an einen vorhandenen Rhythmus an. Alles abgehakt = durchgestrichen (`done` in `occ`).
+- Monate/Jahr in Wochen (`hhWk`: 1 → 4, 3 → 13, 12 → 52), damit es auf den Putztag fällt (`S.set.hday`, Standard Samstag; `hhday` verschiebt die Serien). Startliste `HHLIST` mit Versatz in Wochen, wird erst per Knopf eingetragen.
+- Haushalt: kein Wetter, kein Outfit, keine Checklisten-Mitteilung am Vorabend; Erinnerung wie bei ganztägigen Terminen (`alAd`).
+- Test e2e/haushalt.js.
