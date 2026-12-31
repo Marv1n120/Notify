@@ -458,7 +458,7 @@ Object.assign(H, {
     // bei Wiederholungen das angetippte Vorkommen zeigen
     if (d.rr && d.rr.f) { const s = o.s, en = new Date(+s + dur); if (d.ad) { d.s = dk(s); d.e = dk(addD(en, -1)); } else { d.s = dk(s) + 'T' + tk(s); d.e = dk(en) + 'T' + tk(en); } }
     U.ed = { id: e.id, cal: e.cal, d, inst: dk(o.s), orig: clone(e.d) }; openSh({ t: 'ed' }); },
-  dup() { const e = U.sh.o.ev; U.ed = { id: null, cal: e.cal, d: Object.assign(clone(e.d), { ex: [] }) }; openSh({ t: 'ed' }); },
+  dup() { const e = U.sh.o.ev; U.ed = { id: null, cal: e.cal, d: Object.assign(clone(e.d), { ex: [], ckd: {}, cost: (S.set.cost || {})[e.id] }) }; openSh({ t: 'ed' }); },
   del() { const o = U.sh.o, e = o.ev;
     if (e.d.rr && e.d.rr.f) { openSh({ t: 'scope', mode: 'del', o, back: U.sh }); return; }
     if (!confirm('„' + (e.d.t || 'Termin') + '“ löschen?')) return;

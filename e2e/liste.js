@@ -38,6 +38,13 @@ const LISTE = `Alle 3 Tage: Geschirrtücher, Spüllappen, Handtücher
   ok(!(await p.textContent('#vlst')).includes('(neu)'), 'nächste Liste geht in den vorhandenen Haushalt');
   await p.click('[data-a=spsave]'); await p.waitForTimeout(200);
   ok(await p.evaluate(() => Object.values(S.cals).filter(c => c.name === 'Haushalt').length === 1 && Object.values(S.ev).find(e => e.d.hh && e.d.rr.f === 'w' && e.d.rr.i === 1).d.ck.length === 4), 'kein zweiter Haushalt, Müll kommt dazu, Bad putzen nicht doppelt');
+  // fester Wochentag: eigener Termin, bleibt beim Putztag-Wechsel
+  await p.evaluate(() => H.haus()); await p.waitForSelector('#hhl'); await p.fill('#hhl', 'Montags: Müll rausbringen, Altpapier'); await p.click('[data-a=hhlok]'); await p.waitForTimeout(200);
+  const mo = await p.evaluate(() => Object.values(S.ev).filter(e => e.d.hhd).map(e => [wdi(pd(e.d.s)), e.d.ck.length, e.d.rr.wd[0]]));
+  ok(JSON.stringify(mo) === '[[0,2,0]]', 'Montags: eigener Termin am Montag ' + JSON.stringify(mo));
+  await p.click('[data-a=hhday][data-v="5"]'); await p.waitForTimeout(150);
+  ok(await p.evaluate(() => { const e = Object.values(S.ev).find(e => e.d.hhd); const w = Object.values(S.ev).find(e => e.d.hh && !e.d.hhd && e.d.rr.f === 'w' && e.d.rr.i === 1); return wdi(pd(e.d.s)) === 0 && wdi(pd(w.d.s)) === 5; }), 'Putztag Samstag: Montag bleibt, Rest wandert');
+  await p.evaluate(() => { U.sh = null; render(); });
   // im Blatt Haushalt: eigene Liste einfügen
   await p.evaluate(() => navigator.clipboard.writeText('Alle 6 Monate: Matratze drehen\nquatsch'));
   await p.evaluate(() => H.haus()); await p.waitForSelector('#hhl'); await p.click('[data-a=hhlp]'); await p.waitForTimeout(200);

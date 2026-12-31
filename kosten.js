@@ -3,7 +3,7 @@
    nie in den Termindaten (gemeinsame Kalender). Livre bekommt sie über fixum_records: e/ev:<id> und e/<id>@<Tag>. */
 
 const eurF = a => (Math.round(a * 100) % 100 ? a.toFixed(2).replace('.', ',') : String(Math.round(a))) + ' €';
-function parseEur(s) { const m = /(\d{1,5})(?:[.,](\d{1,2}))?/.exec(String(s || '').replace(/\s/g, '')); if (!m) return null; const a = +(m[1] + '.' + (m[2] || '0')); return a > 0 && a < 100000 ? Math.round(a * 100) / 100 : null; }
+function parseEur(s) { const m = /(\d{1,3}(?:\.\d{3})+|\d{1,6})(?:[.,](\d{1,2}))?/.exec(String(s || '').replace(/\s/g, '')); if (!m) return null; const a = +(m[1].replace(/\./g, '') + '.' + (m[2] || '0')); return a > 0 && a < 100000 ? Math.round(a * 100) / 100 : null; }
 const cMap = () => (S.set.cost = S.set.cost || {}), pMap = () => (S.set.cpay = S.set.cpay || {});
 // Kosten eines Vorkommens: geplant (a), Antwort (p = {a, ok}) oder null
 function costOf(o) {
@@ -65,7 +65,7 @@ Object.assign(H, {
   cno(k) { costAnswer(k, 0); },
   coth(k) { U.cOth = k; if (U.sh && U.sh.t === 'ev') keepSh(); else H.copen(k); setTimeout(() => { const n = $('#cav'); if (n) { n.focus(); n.select(); } }, 60); },
   cset(k) { const a = parseEur(($('#cav') || {}).value); if (!a) { toast('Bitte einen Betrag eintragen', '', null, 2500); return; } costAnswer(k, 1, a); },
-  cundo(k) { delete pMap()[k]; prefsDirty(); lvSoon(); keepSh(); },
+  cundo(k) { delete pMap()[k]; prefsDirty(); lvSoon(); puPlan && puPlan(); keepSh(); },
   copen(k) { const o = costFind(k); if (o) openSh({ t: 'ev', o }); }
 });
 
@@ -110,7 +110,7 @@ async function lvSync() {
 const CWN = { ein: 1, eins: 1, zwei: 2, drei: 3, vier: 4, fünf: 5, sechs: 6, sieben: 7, acht: 8, neun: 9 }, CZN = { zehn: 10, elf: 11, zwölf: 12, zwanzig: 20, dreißig: 30, vierzig: 40, fünfzig: 50, sechzig: 60, siebzig: 70, achtzig: 80, neunzig: 90, hundert: 100 };
 function cWord(w) { w = w.toLowerCase(); if (CZN[w]) return CZN[w]; if (CWN[w]) return CWN[w]; const m = /^(ein|zwei|drei|vier|fünf|sechs|sieben|acht|neun)und(zwanzig|dreißig|vierzig|fünfzig|sechzig|siebzig|achtzig|neunzig)$/.exec(w); return m ? CWN[m[1]] + CZN[m[2]] : null; }
 function spCost(seg) {
-  const re = /(?:,\s*)?(?:\b(?:und\s+)?(?:das\s+|es\s+|der\s+spaß\s+)?(?:kostet|kosten|koste)\s+(?:(?:dann|wohl|so|voraussichtlich|ungefähr|etwa|ca\.?|rund|um\s+die|bestimmt|maximal|höchstens)\s+)*|\b(?:voraussichtliche?n?\s+)?kosten(?:punkt)?(?:\s+von)?\s*:?\s*(?:(?:voraussichtlich|ungefähr|etwa|ca\.?|rund)\s+)*|\bvoraussichtlich\s+|\b(?:für|ca\.?|etwa|ungefähr|rund)\s+)?(?:(\d{1,5}(?:[.,]\d{1,2})?)\s*(?:€|euro\b|eur\b)|\b([a-zäöüß]+)\s+(?:€|euro\b))(?:\s+(?:kosten|ausgeben))?/i;
+  const re = /(?:,\s*)?(?:\b(?:und\s+)?(?:(?:das|es|die|der)\s+)?(?:(?:eintritts?karten?|karten?|tickets?|eintritt|spaß)\s+)?(?:kostet|kosten|koste)\s+(?:(?:dann|wohl|so|voraussichtlich|ungefähr|etwa|ca\.?|rund|um\s+die|bestimmt|maximal|höchstens)\s+)*|\b(?:voraussichtliche?n?\s+)?kosten(?:punkt)?(?:\s+von)?\s*:?\s*(?:(?:voraussichtlich|ungefähr|etwa|ca\.?|rund)\s+)*|\bvoraussichtlich\s+|\b(?:für|ca\.?|etwa|ungefähr|rund)\s+)?(?:(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d{1,5}(?:[.,]\d{1,2})?)(?:,-+|,–)?\s*(?:€|euro\b|eur\b)|\b([a-zäöüß]+)\s+(?:€|euro\b))(?:\s+(?:kosten|ausgeben))?/i;
   const m = re.exec(seg); if (!m) return { s: seg, a: null };
   const a = m[1] ? parseEur(m[1]) : cWord(m[2]); if (!(a > 0)) return { s: seg, a: null };
   return { s: (seg.slice(0, m.index) + ' ' + seg.slice(m.index + m[0].length)).replace(/\s+/g, ' ').trim(), a };

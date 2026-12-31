@@ -51,8 +51,8 @@ function hhStart(u, off) {
 function hhAdd(t, u, n, off) {
   t = String(t || '').trim(); if (!t) return 0;
   const same = x => x.t.trim().toLowerCase() === t.toLowerCase(), rr = hhRR(u, n), c = hhCalMake();
-  if (hhEvs().some(e => e.d.rr.f === rr.f && (e.d.rr.i || 1) === rr.i && (e.d.ck || []).some(same))) return 0;
-  const e = hhEvs().find(x => x.d.rr.f === rr.f && (x.d.rr.i || 1) === rr.i), it = { i: rid().slice(-8), t }; // Ende der id: der Anfang ist ohne randomUUID nur die Uhrzeit
+  if (hhEvs().some(e => !e.d.hhd && e.d.rr.f === rr.f && (e.d.rr.i || 1) === rr.i && (e.d.ck || []).some(same))) return 0;
+  const e = hhEvs().find(x => !x.d.hhd && x.d.rr.f === rr.f && (x.d.rr.i || 1) === rr.i), it = { i: rid().slice(-8), t }; // Ende der id: der Anfang ist ohne randomUUID nur die Uhrzeit
   if (e) { const auto = e.d.t === hhTitle(e.d.ck); e.d.ck = [...(e.d.ck || []), it]; if (auto) e.d.t = hhTitle(e.d.ck); evSave(e); return 1; }
   const s = dk(hhStart(u, off));
   evSave({ id: rid(), cal: c.id, del: 0, d: { t: hhTitle([it]), ad: true, s, e: s, loc: '', note: '', rr, al: S.set.alAd, ck: [it], hh: 1 } });
@@ -116,7 +116,7 @@ Object.assign(H, {
 function hhSetDay(nd) {
   if (nd === hhDay()) return;
   for (const e of hhEvs()) {
-      const d = e.d; if (d.rr.f !== 'w') continue;
+    const d = e.d; if (d.rr.f !== 'w' || d.hhd) continue; // fester Wochentag ("montags: …") bleibt
       let by = nd - wdi(pd(d.s)); if (d.s > dk() && dk(addD(pd(d.s), by)) <= dk()) by += 7;
       const mv = k => dk(addD(pd(k), by));
       d.s = mv(d.s); d.e = mv(d.e); d.rr = Object.assign({}, d.rr, { wd: [nd] }); if (d.ex) d.ex = d.ex.map(mv);
@@ -127,9 +127,22 @@ function hhSetDay(nd) {
 }
 // Liste wie "Alle 3 Tage: Geschirrtücher, Spüllappen" (eine Zeile je Abstand) in den Haushalt
 const hhUnit = rr => rr.f === 'd' ? ['d', rr.i || 1] : rr.f === 'w' ? ['w', rr.i || 1] : rr.f === 'm' ? ['m', Math.min(12, rr.i || 1)] : ['m', 12];
+// eine erkannte Listenzeile eintragen: mit festem Wochentag eigener Termin (d.hhd), sonst am Putztag über hhAdd
+function hhList(it) {
+  let added = 0, skip = 0;
+  if (it.wdx == null) { const [u, n] = hhUnit(it.d.rr); for (const s of it.lst) hhAdd(s, u, n) ? added++ : skip++; return { added, skip }; }
+  const c = hhCalMake(), rr = it.d.rr, same = e => e.d.hhd && e.d.rr.f === 'w' && (e.d.rr.i || 1) === (rr.i || 1) && (e.d.rr.wd || [])[0] === it.wdx;
+  let e = hhEvs().find(same);
+  const add = it.lst.filter(t => !(e && (e.d.ck || []).some(x => x.t.trim().toLowerCase() === t.toLowerCase())));
+  skip = it.lst.length - add.length; added = add.length; if (!added) return { added, skip };
+  const items = add.map(t => ({ i: rid().slice(-8), t }));
+  if (e) { const auto = e.d.t === hhTitle(e.d.ck); e.d.ck = [...(e.d.ck || []), ...items]; if (auto) e.d.t = hhTitle(e.d.ck); evSave(e); }
+  else { let x = addD(pd(dk()), 1); while (wdi(x) !== it.wdx) x = addD(x, 1); const s = dk(x); evSave({ id: rid(), cal: c.id, del: 0, d: { t: hhTitle(items), ad: true, s, e: s, loc: '', note: '', rr: { f: 'w', i: rr.i || 1, wd: [it.wdx], u: '' }, al: S.set.alAd, ck: items, hh: 1, hhd: 1 } }); }
+  return { added, skip };
+}
 function hhFromText(t) {
   let lines = 0, added = 0, skip = 0;
-  for (const l of String(t || '').split(/\n/)) { const x = l.trim() && spListLine(l, { now: new Date(), set: S.set, cals: S.cals, mem: S.mem, def: S.set.def }); if (!x) continue; lines++; const [u, n] = hhUnit(x.d.rr); for (const s of x.lst) hhAdd(s, u, n) ? added++ : skip++; }
+  for (const l of String(t || '').split(/\n/)) { const x = l.trim() && spListLine(l, { now: new Date(), set: S.set, cals: S.cals, mem: S.mem, def: S.set.def }); if (!x) continue; lines++; const r = hhList(x); added += r.added; skip += r.skip; }
   return { lines, added, skip };
 }
 Object.assign(CH, {

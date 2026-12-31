@@ -14,6 +14,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEHL ') + m); 
     ['jede zweite Woche Putzen', ['Putzen', 'Alle 2 Wochen, dienstags', null, 1]],
     ['alle 3 Monate Zahnreinigung', ['Zahnreinigung', 'Alle 3 Monate', null, 1]],
     ['jeden Montag um 18 Uhr Training', ['Training', 'Wöchentlich', null, 0]],
+    ['alle 14 Tage Fenster putzen', ['Fenster putzen', 'Alle 2 Wochen, dienstags', null, 1]],
+    ['montags um 18 Uhr Training', ['Training', 'Wöchentlich', null, 0]],
     ['am 5. Januar alle 3 Wochen Friseur', ['Friseur', 'Alle 3 Wochen, dienstags', null, 0]],
   ];
   for (const [t, e] of C) { const g = await P(t); ok(g.length === 1 && JSON.stringify(g[0]) === JSON.stringify(e), `„${t}“ → ${JSON.stringify(g)}`); }

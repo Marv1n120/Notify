@@ -65,6 +65,9 @@ function spOne(seg, ctx) {
   m = cut(`\\b(?:alle|jede|jeden|jedes)\\s+(\\d{1,2}|${SPNUMR}|zweite[nr]?|dritte[nr]?|vierte[nr]?)\\s+(tage?|wochen?|monate?)\\e`);
   if (m) { const n = { zweite: 2, dritte: 3, vierte: 4 }[m[1].replace(/[nr]$/, '')] || spNum(m[1]) || 1, u = m[2]; r.rr = { f: /^tag/.test(u) ? 'd' : /^woch/.test(u) ? 'w' : 'm', i: Math.max(1, Math.min(52, Math.round(n))), wd: [], u: '' }; }
   if (!m && (m = cut('\\b(?:alle\\s+(?:halbe(?:n|s)?\\s+jahr|sechs\\s+monate)|halbjährlich)\\e'))) r.rr = { f: 'm', i: 6, wd: [], u: '' };
+  if (r.rr && r.rr.f === 'd' && r.rr.i >= 7 && r.rr.i % 7 === 0) r.rr = { f: 'w', i: r.rr.i / 7, wd: [], u: '' }; // "alle 14 Tage" = alle 2 Wochen
+  m = cut('\\b(montags|dienstags|mittwochs|donnerstags|freitags|samstags|sonnabends|sonntags)\\e');
+  if (m) { const w = SPWD[m[1].replace(/s$/, '')]; if (r.rr && r.rr.f === 'w') { r.rr.wd = [w]; r.wdx = w; } else if (!r.rr) { r.rr = { f: 'w', i: 1, wd: [w], u: '' }; r.wdx = w; } }
   if (cut('\\b(?:ganztägig|den ganzen tag|ganzen tag)\\e')) r.ad = 1;
   // Zeitraum über mehrere Tage: vom 3. bis 10. August
   m = cut(`\\bvom\\s+(\\d{1,2})\\.?\\s*(?:(${SPMONR})\\.?\\s+)?bis\\s+(?:zum\\s+)?(\\d{1,2})\\.?\\s*(${SPMONR})?\\.?(?:\\s+(\\d{4}))?`);
@@ -200,7 +203,7 @@ function spFut(today, d, mo, y) {
 }
 // ganzer Text → Terminentwürfe
 // Liste wie "Alle 3 Tage: Geschirrtücher, Spüllappen" → je Zeile ein regelmäßiger Termin mit Checkliste
-const SPLR = /^\s*(?:[•·*\-–—]|\d{1,2}[.)])?\s*((?:alle|jede|jeden|jedes|einmal|1x|täglich|wöchentlich|monatlich|jährlich|halbjährlich)[^:]{0,40}?)\s*:\s*(.+?)\s*$/i;
+const SPLR = /^\s*(?:[•·*\-–—]|\d{1,2}[.)])?\s*((?:alle|jede|jeden|jedes|einmal|1x|täglich|wöchentlich|monatlich|jährlich|halbjährlich|montags|dienstags|mittwochs|donnerstags|freitags|samstags|sonnabends|sonntags)[^:]{0,40}?)\s*:\s*(.+?)\s*$/i;
 function spListLine(line, ctx) {
   const m = SPLR.exec(line); if (!m) return null;
   const rule = m[1].replace(/^(?:einmal|1x)\s+(?:pro|die|im|in der|am)\s+/i, 'jede ');
@@ -209,8 +212,9 @@ function spListLine(line, ctx) {
   if (!items.length) return null;
   const now = ctx.now || new Date(), day = dk(new Date(now.getFullYear(), now.getMonth(), now.getDate()));
   const d = { t: items.join(', '), ad: true, s: day, e: day, loc: '', note: '', rr: r.rr, al: (ctx.set || {}).alAd ?? -540, ck: items.map(t => ({ i: Math.random().toString(36).slice(2, 10), t })) };
-  if (d.rr.f === 'w' && !d.rr.wd.length) d.rr.wd = [wdi(pd(day))];
-  return { d, cal: r.cal ? spCal(r, ctx) : '*hh', fx: d.rr.f === 'w' || d.rr.f === 'm' ? 1 : 0, lst: items, said: line.trim(), noDate: 0, noTime: 0 };
+  if (r.wdx != null) { const x = addD(pd(day), (r.wdx - wdi(pd(day)) + 7) % 7); d.s = d.e = dk(x); }
+  if (d.rr.f === 'w' && !d.rr.wd.length) d.rr.wd = [wdi(pd(d.s))];
+  return { d, cal: r.cal ? spCal(r, ctx) : '*hh', fx: r.wdx == null && (d.rr.f === 'w' || d.rr.f === 'm') ? 1 : 0, wdx: r.wdx, lst: items, said: line.trim(), noDate: 0, noTime: 0 };
 }
 function spParse(text, ctx = {}) {
   const c1 = Object.assign({}, ctx, { now: ctx.now || new Date() }), lst = [], rest = [];
@@ -361,7 +365,7 @@ function spFxRow(it, i) {
 function spFxAll() { const its = (U.vs || {}).items || []; return its.some(it => it.fx && it.cal === '*hh') || (its.filter(it => it.fx).length > 1 && its.some(it => it.lst)); }
 // Haushalt: Abstand wie im Blatt Haushalt, wöchentlich und seltener am Putztag
 function spHhDay() { const V = U.vs || {}; return V.hday != null ? V.hday : hhDay(); }
-function spHhWhen(it) { const [u, n] = hhUnit(it.d.rr); return hhText(hhRR(u, n)) + (u === 'd' ? ', ab morgen' : ', ' + WD[spHhDay()].toLowerCase() + 's'); }
+function spHhWhen(it) { if (it.wdx != null) return rrText(it.d.rr) + (it.d.rr.i > 1 ? '' : ', ' + WD[it.wdx].toLowerCase() + 's'); const [u, n] = hhUnit(it.d.rr); return hhText(hhRR(u, n)) + (u === 'd' ? ', ab morgen' : ', ' + WD[spHhDay()].toLowerCase() + 's'); }
 function spFxTop() {
   const V = U.vs, f = V.items.find(it => it.fx && it.cal !== '*hh') || { wk: V.hwk, wd: V.hday }, ch = (a, v, l, on) => `<button class="chip${on ? ' on' : ''}" data-a="${a}" data-v="${v}">${l}</button>`;
   const days = f.wk === 'we' ? [5, 6] : f.wk === 'wt' ? [0, 1, 2, 3, 4] : [];
@@ -406,7 +410,7 @@ Object.assign(H, {
     if (SPREC) spDone(SPREC);
     const its = (U.vs && U.vs.items) || []; if (!its.length) return;
     const hh = its.filter(it => it.cal === '*hh'), ev = its.filter(it => it.cal !== '*hh');
-    if (hh.length) { if (U.vs.hday != null) hhSetDay(U.vs.hday); for (const it of hh) { const [u, n] = hhUnit(it.d.rr); for (const t of it.lst) hhAdd(t, u, n); } }
+    if (hh.length) { if (U.vs.hday != null) hhSetDay(U.vs.hday); for (const it of hh) hhList(it); }
     for (const it of ev) evSave({ id: rid(), cal: S.cals[it.cal] ? it.cal : ownCal().id, d: Object.assign(clone(it.d), { ex: [] }), del: 0 });
     if (!ev.length) { U.vs = null; U.sh = null; render(); toast('Haushalt eingetragen', 'Alles steht jetzt im Kalender „' + hhCal().name + '“.', hhCal().color, 3500); return; }
     const cnt = its.length, f = ev[0].d; U.vs = null; U.sel = f.s.slice(0, 10); U.cur = pd(U.sel); U.sh = null; U.keepY = 0; render();

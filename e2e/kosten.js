@@ -16,6 +16,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FEHL ') + m); 
     ['morgen um 18 Uhr Essen mit Tom. Kostet ungefähr dreißig Euro', 'Essen mit Tom', 30],
     ['übermorgen Kino um 20 Uhr, Kosten 25 Euro', 'Kino', 25],
     ['morgen um 9 Zahnarzt', 'Zahnarzt', undefined],
+    ['morgen um 10 Uhr Friseur für 1.200 Euro', 'Friseur', 1200],
+    ['Friseur kostet 30,- Euro', 'Friseur', 30],
+    ['Konzert am 5. März, die Tickets kosten 89 Euro', 'Konzert', 89],
+    ['Tisch für 4 Personen am Freitag um 19 Uhr reservieren', 'Tisch für 4 Personen reservieren', undefined],
   ];
   for (const [said, t, a] of SP) {
     const got = await p.evaluate(x => spParse(x, { now: new Date(), set: S.set, cals: S.cals, mem: S.mem, def: S.set.def }).map(i => [i.d.t, i.d.cost]), said);

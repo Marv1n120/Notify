@@ -4,7 +4,7 @@ Besitzer: Marvin, für sich und seine Freundin. Repository `Marv1n120/notify` (A
 
 ## Technik
 - Kein Build. `index.html` (HTML + CSS), Skripte `core.js` (Zustand, IndexedDB, Datum, Feiertage, Wiederholungen, Lumi/armoire-Einträge), `ui.js` (Ansichten, Blätter, Handler), `voice.js` (Termine per Sprache), `cloud.js` (Konto, Abgleich, gemeinsame Kalender, Start), `push.js` (Mitteilungen), `extra.js` (Schulferien, Geburtstage, Checklisten, Farbe je Person, Wetter, Fahrzeit, Kommentare, Nachrichten, Import). Gemeinsamer globaler Namensraum: nie zwei Funktionen gleichen Namens (Lehre aus armoire).
-- `config.js` (`LUNE_CONFIG`: Supabase-URL und anon-Key wie Lumi, `apps` Links zu Lumi/armoire, `legal`), `vendor/supabase.js` (2.120.0 UMD), `sw.js` (bei jeder Veröffentlichung `VERSION` hochzählen, jetzt `lune-v15`), Icons aus `icon.svg` per Playwright (seit 25.12.2026 Tagesblatt "DEZ 25" wie Apple: Creme #FBFAF7, DEZ rot #E5484D in Inter SemiBold, 25 in Inter Light #1C1C1E, Schrift als Pfade; fest, ein Homescreen-Icon kann das Datum nicht täglich ändern).
+- `config.js` (`LUNE_CONFIG`: Supabase-URL und anon-Key wie Lumi, `apps` Links zu Lumi/armoire, `legal`), `vendor/supabase.js` (2.120.0 UMD), `sw.js` (bei jeder Veröffentlichung `VERSION` hochzählen, jetzt `lune-v16`), Icons aus `icon.svg` per Playwright (seit 25.12.2026 Tagesblatt "DEZ 25" wie Apple: Creme #FBFAF7, DEZ rot #E5484D in Inter SemiBold, 25 in Inter Light #1C1C1E, Schrift als Pfade; fest, ein Homescreen-Icon kann das Datum nicht täglich ändern).
 - Zustand `S` in IndexedDB (db "lune", store "kv", key "state"), Sync-Meta `M` (key "sync": uid, cur, dirty {Termin-id: Zeit}, cdirty {Kalender-id}, pdirty, known {Kalender ganz geholt}). `fixS()` sorgt für einen persönlichen Kalender und gültigen Standardkalender. `render()` mit try/catch und Fehlerkarte.
 - UI: Event-Delegation `data-a`/`data-v` → `H`, `change` über `data-c` → `CH`. Zustand `U` (v = m/w/d/l, cur, sel, sh = offenes Blatt, ed = Entwurf). Blätter in `SH` (day, ev, scope, ed, cals, cal, join, set, jump, legal), `openSh`, `keepSh` (zeichnet Blatt neu, Scroll bleibt), `edRead()` vor jedem Neuzeichnen des Editors.
 
@@ -109,3 +109,11 @@ Marvin: Putzliste wie "Alle 3 Tage: Geschirrtücher, Spüllappen, Handtücher / 
 - Sprechen-Blatt: Knopf "Liste einfügen" (`splst`, Zwischenablage). Listenzeilen haben Kalender `'*hh'` (Anzeige "Haushalt" bzw. "Haushalt (neu)"), Vorschau mit `spHhWhen` ("Jede Woche, samstags"); eine Frage oben (`spFxTop`, `spwka`/`spwda`, Wert `U.vs.hday`) setzt beim Eintragen den Putztag (`hhSetDay`). Eintragen: je Sache `hhAdd` (`hhUnit`: Monate bis 12, Jahr = 12 Monate), gleiche Abstände landen in einem Termin, Doppelte werden übersprungen. Kalender-Chip kann eine Zeile stattdessen als normalen Serientermin in einen anderen Kalender legen.
 - Blatt Haushalt: Abschnitt "Eigene Liste einfügen" (`#hhl`, `hhlp` Zwischenablage, `hhlok` → `hhFromText`, Hinweis `U.hh.le`).
 - Test e2e/liste.js (Marvins Liste, Putztag Sonntag, zweite Liste ohne Doppelte, Blatt Haushalt).
+
+## Fehlersuche (31.12.2026, sw lune-v16)
+Alle Tests grün (smoke, sync, voice, extra, ics, lsk, push, kosten, flex, liste, haushalt, tt, click mit 2989 Klicks). Behoben:
+- Beträge: "1.200 Euro" wurde 200 (Titel "Friseur für 1"), "30,- Euro" wurde nicht erkannt; `parseEur`/`spCost` verstehen Tausenderpunkt und ",-". "die Tickets/Karten/Eintritt kosten 89 Euro" lässt kein "Karten" im Titel stehen.
+- "alle 14 Tage" = alle 2 Wochen (flexibel mit Wochentag-Frage) statt alle 14 Tage.
+- "montags", "samstags" … = wöchentlich an diesem Tag (vorher Titel "Montags …"). Listenzeile "Montags: Müll, Altpapier" wird ein eigener Haushalts-Termin am Montag (`hhList`, `d.hhd = 1`), der beim Ändern des Putztags stehen bleibt; `hhAdd` hängt nie an solche Termine an.
+- "Antwort ändern" bei Kosten plant die Mitteilung neu (`puPlan`). "Duplizieren" übernimmt den Betrag, aber keine Haken.
+- Losfahr-Hinweis plant 3 Tage voraus (vorher 36 Std.; ein Abendtermin übermorgen fiel durch, wenn Lune nachts geöffnet wurde).

@@ -368,10 +368,10 @@ async function xPlanItems(now) {
     const bd = !!o.ev.d.bd, at = addD(pd(dk(o.s)), bd ? -7 : -1); at.setHours(18, 0, 0, 0); if (at <= now) continue;
     out.push({ k: 'ck|' + o.key, at: at.toISOString(), t: (bd ? 'In einer Woche: ' : 'Morgen: ') + evTitle(o.ev, o.s), b: 'Noch offen: ' + op.map(x => x.t).join(', ').slice(0, 170), u: '?d=' + dk(o.s) });
   }
-  // Losfahren: Termine mit Ort in den nächsten 36 Stunden
+  // Losfahren: Termine mit Ort in den nächsten 3 Tagen (geplant wird nur, wenn Lune offen ist)
   if (S.set.pGo) {
     posGet(); const from = goFrom(), mode = S.set.goMode || 'car', buf = S.set.goBuf ?? 10;
-    if (from) for (const o of occ(now, new Date(+now + 36 * 36e5))) {
+    if (from) for (const o of occ(now, new Date(+now + 72 * 36e5))) {
       if (!o.ev || o.ad || !o.ev.d.loc || !own(o) || o.s <= now) continue;
       const dest = await geoFind(o.ev.d.loc); if (!dest) continue;
       const mn = await routeMin(from, dest, mode); if (!mn || mn < 5) continue;
